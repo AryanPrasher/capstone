@@ -173,6 +173,12 @@ export default function SkillMappingPage() {
     }
   }, [profile]);
 
+  // Live reactive recalculation whenever skills, proficiency levels, CGPA, or targetRole change
+  useEffect(() => {
+    if (!benchmarks.length) return;
+    setAuditResult(evaluateProfileLocally(profile, benchmarks, opportunities));
+  }, [profile, benchmarks, opportunities]);
+
   // Run Profile Check & Diagnostic Engine (persists to MongoDB when logged in)
   const runProfileCheck = async (profileData = profile, persist = true) => {
     setIsAuditing(true);
@@ -225,10 +231,10 @@ export default function SkillMappingPage() {
     }
   };
 
-  // Run audit automatically on initial mount for guest mode
+  // Ensure initial audit is populated on mount
   useEffect(() => {
-    if (!token && !auditResult) {
-      runProfileCheck(profile, false);
+    if (!auditResult) {
+      setAuditResult(evaluateProfileLocally(profile, benchmarks, opportunities));
     }
   }, []);
 
@@ -573,6 +579,7 @@ export default function SkillMappingPage() {
                   r="42"
                   strokeDasharray="264"
                   strokeDashoffset={264 - (264 * (auditResult?.skillAnalysis?.matchScore ?? 0)) / 100}
+                  style={{ stroke: auditResult?.skillAnalysis?.badgeColor || '#6b21a8' }}
                 />
               </svg>
               <div className="score-ring-text">

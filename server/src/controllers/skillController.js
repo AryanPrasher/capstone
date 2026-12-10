@@ -36,6 +36,50 @@ const PROFICIENCY_SCORES = {
   Expert: 4
 };
 
+// Proficiency multiplier used for internship/drive skill compatibility
+const DRIVE_PROFICIENCY_MULTIPLIER = {
+  Beginner: 0.45,
+  Intermediate: 0.78,
+  Advanced: 0.95,
+  Expert: 1.0
+};
+
+function computeWeightedCompleteness({
+  name = '',
+  degree = '',
+  institutionName = '',
+  cgpa = 0,
+  bio = '',
+  githubUrl = '',
+  linkedinUrl = '',
+  skills = [],
+  projects = [],
+  certifications = []
+}) {
+  let score = 0;
+  if (name.trim()) score += 10;
+  if (institutionName.trim() && degree.trim()) score += 15;
+  if (Number(cgpa) > 0) score += 10;
+  if (bio.trim() || githubUrl.trim() || linkedinUrl.trim()) score += 10;
+
+  // Up to 30 pts based on BOTH breadth (up to 6 skills) and proficiency depth (1..4)
+  if (skills.length > 0) {
+    const avgProf =
+      skills.reduce((sum, s) => sum + (PROFICIENCY_SCORES[s.proficiency] || 2), 0) / skills.length;
+    const breadthFactor = Math.min(1, skills.length / 6);
+    const depthFactor = Math.min(1, avgProf / 3.5);
+    score += Math.round((breadthFactor * 0.55 + depthFactor * 0.45) * 30);
+  }
+
+  // Up to 15 pts for portfolio projects, 10 pts for certifications
+  if (projects.length >= 2) score += 15;
+  else if (projects.length === 1) score += 10;
+
+  if (certifications.length >= 1) score += 10;
+
+  return Math.min(100, score);
+}
+
 function normalizeSkillKey(val = '') {
   return String(val).toLowerCase().replace(/[^a-z0-9]/g, '');
 }
@@ -96,16 +140,19 @@ export function computeSkillMatch(
       matchedSkills.push({
         id: req.id,
         name: req.name,
+        weight,
         requiredLevel: req.minLevel,
         studentLevel: studentSkill.proficiency,
         isMandatory: req.isMandatory,
         matchPercentage: Math.round(ratio * 100),
+        potentialGainPoints: Math.max(0, weight * (1 - ratio)),
         status: ratio >= 1 ? 'Proficient' : 'Upskilling Needed'
       });
     } else {
       missingSkills.push({
         id: req.id,
         name: req.name,
+        weight,
         requiredLevel: req.minLevel,
         isMandatory: req.isMandatory,
         severity: req.isMandatory ? 'Critical Gap' : 'Recommended'
@@ -152,6 +199,8 @@ export function computeSkillMatch(
     matchedSkills,
     missingSkills,
     recommendations: recommendations.length > 0 ? recommendations : benchmark.recommendedCourses,
+    totalWeight,
+    earnedWeight,
     totalRequired: benchmark.requiredSkills.length,
     totalAcquired: matchedSkills.length
   };
@@ -170,21 +219,28 @@ export function auditStudentProfile(
     institutionName = '',
     cgpa = 0,
     graduationYear = 2026,
+    bio = '',
+    githubUrl = '',
+    linkedinUrl = '',
     skills = [],
     projects = [],
     certifications = [],
     targetRole = 'fullstack_mern'
   } = profile;
 
-  // 1. Profile Completeness Score
-  let completeness = 0;
-  if (name.trim()) completeness += 15;
-  if (institutionName.trim() && degree.trim()) completeness += 20;
-  if (Number(cgpa) > 0) completeness += 15;
-  if (skills.length >= 3) completeness += 25;
-  if (projects.length >= 1) completeness += 15;
-  if (certifications.length >= 1) completeness += 10;
-  completeness = Math.min(100, completeness);
+  // 1. Dynamic Proficiency-Weighted Profile Completeness Score
+  const completeness = computeWeightedCompleteness({
+    name,
+    degree,
+    institutionName,
+    cgpa,
+    bio,
+    githubUrl,
+    linkedinUrl,
+    skills,
+    projects,
+    certifications
+  });
 
   // 2. Skill Mapping Analysis against Target Role + Cross-Role Comparison
   const skillAnalysis = computeSkillMatch(skills, targetRole, benchmarksList);
@@ -207,20 +263,28 @@ export function auditStudentProfile(
 
   const matchedOpportunities = opportunitiesList.map((opp) => {
     let oppEarned = 0;
+    let matchedRequiredCount = 0;
 
     opp.requiredSkills.forEach((req) => {
       const key = normalizeSkillKey(req);
       const canonical = TAXONOMY_KEY_TO_ID.get(key);
-      if (studentSkillMap.has(key) || (canonical && studentSkillMap.has(normalizeSkillKey(canonical)))) {
-        oppEarned += 1.5;
+      const studentSkill =
+        studentSkillMap.get(key) || (canonical ? studentSkillMap.get(normalizeSkillKey(canonical)) : null);
+      if (studentSkill) {
+        matchedRequiredCount += 1;
+        const mult = DRIVE_PROFICIENCY_MULTIPLIER[studentSkill.proficiency] ?? 0.78;
+        oppEarned += 1.5 * mult;
       }
     });
 
     (opp.preferredSkills || []).forEach((pref) => {
       const key = normalizeSkillKey(pref);
       const canonical = TAXONOMY_KEY_TO_ID.get(key);
-      if (studentSkillMap.has(key) || (canonical && studentSkillMap.has(normalizeSkillKey(canonical)))) {
-        oppEarned += 0.8;
+      const studentSkill =
+        studentSkillMap.get(key) || (canonical ? studentSkillMap.get(normalizeSkillKey(canonical)) : null);
+      if (studentSkill) {
+        const mult = DRIVE_PROFICIENCY_MULTIPLIER[studentSkill.proficiency] ?? 0.78;
+        oppEarned += 0.8 * mult;
       }
     });
 
@@ -252,6 +316,8 @@ export function auditStudentProfile(
     return {
       ...opp,
       matchPercentage: oppMatchScore,
+      matchedRequiredCount,
+      totalRequiredCount: opp.requiredSkills.length,
       cgpaEligible,
       batchEligible,
       isEligible,
@@ -260,20 +326,36 @@ export function auditStudentProfile(
     };
   }).sort((a, b) => b.matchPercentage - a.matchPercentage);
 
-  // 4. Generate Strategic Diagnostic Suggestions
+  // 4. Generate Dynamic Weight-Based Diagnostic Suggestions
   const suggestions = [];
+  const totalWeight = skillAnalysis.totalWeight || 1;
 
-  // Suggestion 1: Critical Missing Skills
+  // Suggestion 1: Critical Missing Skills with exact weight impact
   if (skillAnalysis.missingSkills.length > 0) {
-    const criticalMissing = skillAnalysis.missingSkills.filter((s) => s.isMandatory).map((s) => s.name);
-    if (criticalMissing.length > 0) {
+    const criticalList = skillAnalysis.missingSkills.filter((s) => s.isMandatory);
+    if (criticalList.length > 0) {
+      const criticalWeight = criticalList.reduce((sum, s) => sum + (s.weight || 2), 0);
+      const exactBoost = Math.round((criticalWeight / totalWeight) * 100);
       suggestions.push({
         type: 'critical',
         title: 'Priority 1: Core Skill Deficiencies Detected',
-        message: `Your target role (${skillAnalysis.benchmark.title}) strictly requires: ${criticalMissing.join(', ')}. Acquiring these will immediately boost your hiring eligibility by up to +${criticalMissing.length * 12}%.`,
+        message: `Your target role (${skillAnalysis.benchmark.title}) strictly requires: ${criticalList.map((s) => s.name).join(', ')}. Reaching benchmark proficiency in these will boost your match score by +${exactBoost}%.`,
         action: 'Add projects demonstrating these competencies or complete the recommended modules below.'
       });
     }
+  }
+
+  // Suggestion 1B: Upskilling already-acquired skills below target proficiency
+  const upskillList = skillAnalysis.matchedSkills.filter((s) => s.status === 'Upskilling Needed');
+  if (upskillList.length > 0) {
+    const gainPoints = upskillList.reduce((sum, s) => sum + (s.potentialGainPoints || 0), 0);
+    const upskillBoost = Math.max(1, Math.round((gainPoints / totalWeight) * 100));
+    suggestions.push({
+      type: 'warning',
+      title: `Proficiency Upskilling Opportunity (+${upskillBoost}% Potential)`,
+      message: `You already have ${upskillList.map((s) => `${s.name} (${s.studentLevel} → ${s.requiredLevel})`).join(', ')}. Raising them to target proficiency unlocks +${upskillBoost}% more compatibility.`,
+      action: 'Build deeper projects or earn an advanced credential in these existing skills.'
+    });
   }
 
   // Suggestion 2: Project Portfolio

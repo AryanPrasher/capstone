@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { buildApiUrl } from '../utils/api';
-import { FALLBACK_BENCHMARKS, FALLBACK_OPPORTUNITIES } from '../data/fallbackData';
+import { FALLBACK_BENCHMARKS, FALLBACK_OPPORTUNITIES, PROFICIENCY_LEVELS } from '../data/fallbackData';
+import { evaluateProfileLocally } from '../utils/skillEvaluator';
 
 export default function HomePage() {
-  const { currentUser, isAuthenticated, logout } = useAuth();
+  const { token, currentUser, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
 
   const [stats, setStats] = useState({
@@ -20,15 +21,27 @@ export default function HomePage() {
   });
   const [benchmarks, setBenchmarks] = useState(FALLBACK_BENCHMARKS);
   const [opportunities, setOpportunities] = useState(FALLBACK_OPPORTUNITIES);
+  const [previewRoleId, setPreviewRoleId] = useState('fullstack_mern');
+  const [previewProficiency, setPreviewProficiency] = useState('Intermediate');
+  const [userSkills, setUserSkills] = useState(null);
 
   useEffect(() => {
     async function loadLandingData() {
       try {
-        const [statsRes, benchRes, oppRes] = await Promise.all([
+        const reqs = [
           fetch(buildApiUrl('/api/portal/stats')),
           fetch(buildApiUrl('/api/skills/benchmarks')),
           fetch(buildApiUrl('/api/skills/opportunities'))
-        ]);
+        ];
+        if (token && currentUser?.role === 'student') {
+          reqs.push(
+            fetch(buildApiUrl('/api/skills/my-profile'), {
+              headers: { Authorization: `Bearer ${token}` }
+            })
+          );
+        }
+
+        const [statsRes, benchRes, oppRes, profileRes] = await Promise.all(reqs);
 
         if (statsRes.ok) {
           const sData = await statsRes.json();
@@ -42,12 +55,47 @@ export default function HomePage() {
           const oData = await oppRes.json();
           if (oData.opportunities?.length) setOpportunities(oData.opportunities);
         }
+        if (profileRes?.ok) {
+          const pData = await profileRes.json();
+          if (pData.profile?.skills?.length) {
+            setUserSkills(pData.profile.skills);
+            if (pData.profile.targetRole) setPreviewRoleId(pData.profile.targetRole);
+          }
+        }
       } catch {
         // Keep graceful defaults if backend is offline
       }
     }
     loadLandingData();
-  }, []);
+  }, [token, currentUser?.role]);
+
+  // Dynamically calculate Home Page diagnostic card from live benchmark & proficiency level
+  const livePreview = useMemo(() => {
+    const activeBench = benchmarks.find((b) => b.id === previewRoleId) || benchmarks[0];
+    const simulatedSkills =
+      userSkills && userSkills.length > 0
+        ? userSkills
+        : (activeBench?.requiredSkills || [])
+            .slice(0, Math.max(3, (activeBench?.requiredSkills?.length || 6) - 2))
+            .map((req) => ({
+              id: req.id,
+              name: req.name,
+              proficiency: previewProficiency
+            }));
+
+    return evaluateProfileLocally(
+      {
+        name: currentUser?.name || 'Sample Candidate',
+        institutionName: currentUser?.institutionName || 'Apex Institute',
+        degree: 'B.Tech CSE',
+        cgpa: 8.4,
+        targetRole: previewRoleId,
+        skills: simulatedSkills
+      },
+      benchmarks,
+      opportunities
+    );
+  }, [benchmarks, opportunities, previewRoleId, previewProficiency, userSkills, currentUser]);
 
   const getWorkspacePath = () => {
     if (currentUser?.role === 'institution_tpo') return '/tpo';
@@ -184,40 +232,82 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right: Live Engine Snapshot Showcase */}
+          {/* Right: Live Dynamic Engine Snapshot Showcase */}
           <div className="home-hero-visual-card">
             <div className="visual-card-top">
               <div>
-                <span className="visual-tag">Live Weighted Engine</span>
-                <h3>Full Stack MERN Diagnostic</h3>
+                <span className="visual-tag">
+                  {userSkills ? 'Your Live MongoDB Diagnostic' : 'Interactive Proficiency Engine'}
+                </span>
+                <h3>{livePreview.skillAnalysis.benchmark.title}</h3>
               </div>
-              <div className="visual-score-circle">
-                <span>84%</span>
+              <div
+                className="visual-score-circle"
+                style={{ borderColor: livePreview.skillAnalysis.badgeColor }}
+              >
+                <span>{livePreview.skillAnalysis.matchScore}%</span>
                 <small>Match</small>
               </div>
             </div>
 
+            <div className="preview-controls-bar">
+              <div className="preview-pill-row">
+                {benchmarks.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    className={`preview-chip-btn ${previewRoleId === b.id ? 'active' : ''}`}
+                    onClick={() => setPreviewRoleId(b.id)}
+                  >
+                    {b.title.split(' ')[0]} {b.title.split(' ')[1] || ''}
+                  </button>
+                ))}
+              </div>
+              {!userSkills && (
+                <div className="preview-prof-row">
+                  <span>Skill Proficiency:</span>
+                  <div className="preview-prof-pills">
+                    {PROFICIENCY_LEVELS.map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        className={`preview-prof-pill ${previewProficiency === lvl ? 'active' : ''}`}
+                        onClick={() => setPreviewProficiency(lvl)}
+                      >
+                        {lvl.slice(0, 3)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="visual-skill-rows">
-              <div className="v-skill-row matched">
-                <span>✓ React.js &amp; JavaScript (ES6+)</span>
-                <strong>Proficient</strong>
-              </div>
-              <div className="v-skill-row matched">
-                <span>✓ Node.js, Express &amp; MongoDB</span>
-                <strong>Matched</strong>
-              </div>
-              <div className="v-skill-row gap">
-                <span>⚠ Docker &amp; Containerization</span>
-                <strong>Critical Gap</strong>
-              </div>
+              {livePreview.skillAnalysis.matchedSkills.slice(0, 2).map((ms) => (
+                <div key={ms.id} className="v-skill-row matched">
+                  <span>✓ {ms.name} ({ms.studentLevel})</span>
+                  <strong>{ms.matchPercentage}%</strong>
+                </div>
+              ))}
+              {livePreview.skillAnalysis.missingSkills.slice(0, 1).map((gap) => (
+                <div key={gap.id} className="v-skill-row gap">
+                  <span>⚠ {gap.name} (Req: {gap.requiredLevel})</span>
+                  <strong>{gap.severity}</strong>
+                </div>
+              ))}
+              {livePreview.skillAnalysis.missingSkills.length === 0 && (
+                <div className="v-skill-row matched">
+                  <span>✓ All Core Competencies Satisfied</span>
+                  <strong>{livePreview.skillAnalysis.readinessLevel}</strong>
+                </div>
+              )}
             </div>
 
             <div className="visual-db-bar">
-              <span className="db-pill">users</span>
-              <span className="db-pill">benchmarks</span>
-              <span className="db-pill">opportunities</span>
-              <span className="db-pill">applications</span>
-              <span className="db-label">4 Live MongoDB Collections</span>
+              <span className="db-pill">users ({stats.totalUsers})</span>
+              <span className="db-pill">benchmarks ({stats.totalBenchmarks})</span>
+              <span className="db-pill">opportunities ({stats.totalOpportunities})</span>
+              <span className="db-pill">applications ({stats.totalApplications})</span>
             </div>
           </div>
         </section>
