@@ -2,8 +2,22 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import TermsModal from './TermsModal';
 
+const DEMO_ACCOUNTS_BY_ROLE = {
+  student: [
+    { label: 'Student (MERN)', username: 'ananya_verma', email: 'ananya.verma@apex.edu', password: 'Password@123' },
+    { label: 'Student (AI/ML)', username: 'rohit_mehta', email: 'rohit.mehta@apex.edu', password: 'Password@123' },
+    { label: 'Student (Cloud)', username: 'kavya_nair', email: 'kavya.nair@apex.edu', password: 'Password@123' }
+  ],
+  institution_tpo: [
+    { label: 'College TPO', username: 'tpo_apex', email: 'tpo@apex.edu', password: 'Password@123' }
+  ],
+  industry_recruiter: [
+    { label: 'Recruiter HR', username: 'recruiter_razorpay', email: 'talent@razorpay-demo.com', password: 'Password@123' }
+  ]
+};
+
 export default function RegisterCard({ onNavigateLogin, onRegisterSuccess }) {
-  const { register } = useAuth();
+  const { register, login } = useAuth();
   const [role, setRole] = useState('student'); // 'student' | 'institution_tpo' | 'industry_recruiter'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -319,6 +333,40 @@ export default function RegisterCard({ onNavigateLogin, onRegisterSuccess }) {
           >
             Sign In
           </button>
+        </div>
+
+        {/* Role-Filtered Demo Credentials on White Background (Black Text) */}
+        <div className="register-demo-creds-box">
+          <div className="demo-creds-header">
+            <span>
+              Demo Credentials ({role === 'student' ? 'Student' : role === 'institution_tpo' ? 'College / TPO' : 'Recruiter'})
+            </span>
+          </div>
+          <div className="demo-creds-list">
+            {(DEMO_ACCOUNTS_BY_ROLE[role] || []).map((acc) => (
+              <div key={acc.username} className="demo-cred-row">
+                <div className="demo-cred-info">
+                  <strong>{acc.label}:</strong>{' '}
+                  <span>ID: <code>{acc.username}</code></span>{' '}
+                  <span>({acc.email})</span>{' '}
+                  <span>| Pass: <code>{acc.password}</code></span>
+                </div>
+                <button
+                  type="button"
+                  className="demo-quick-login-btn"
+                  disabled={isLoading}
+                  onClick={async () => {
+                    setIsLoading(true);
+                    const res = await login(acc.username, acc.password);
+                    setIsLoading(false);
+                    if (res.success && onRegisterSuccess) onRegisterSuccess(res.user);
+                  }}
+                >
+                  Quick Sign In &rarr;
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
