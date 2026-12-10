@@ -6,7 +6,7 @@ import RegisterCard from '../components/RegisterCard';
 import LogoutCard from '../components/LogoutCard';
 
 export default function AuthPage({ initialMode = 'login' }) {
-  const { currentUser, isAuthenticated, toast, dismissToast, logout } = useAuth();
+  const { currentUser, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -113,24 +113,6 @@ export default function AuthPage({ initialMode = 'login' }) {
           )}
         </div>
       </header>
-
-      {/* Toast Notification Banner */}
-      {toast && (
-        <aside className={`floating-toast toast-${toast.type}`} role="alert">
-          <div className="toast-icon">
-            {toast.type === 'success' ? '✓' : toast.type === 'error' ? '✕' : 'ℹ'}
-          </div>
-          <span className="toast-text">{toast.message}</span>
-          <button
-            type="button"
-            className="toast-dismiss"
-            onClick={dismissToast}
-            aria-label="Dismiss notification"
-          >
-            ×
-          </button>
-        </aside>
-      )}
 
       {/* Main View Area */}
       <main className="cards-stage-container">

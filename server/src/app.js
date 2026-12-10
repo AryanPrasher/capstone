@@ -2,16 +2,39 @@ import cors from 'cors';
 import express from 'express';
 import authRoutes from './routes/authRoutes.js';
 import skillRoutes from './routes/skillRoutes.js';
+import { isDatabaseConnected } from './config/database.js';
 
 const app = express();
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((url) => url.trim());
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((url) => url.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
+// Root welcome endpoint
+app.get('/', (_req, res) => {
+  res.status(200).json({
+    status: 'online',
+    database: isDatabaseConnected() ? 'connected' : 'disconnected',
+    message: 'SkillSync Academia-Industry Collaboration API is running',
+    endpoints: {
+      health: '/api/health',
+      taxonomy: '/api/skills/taxonomy',
+      benchmarks: '/api/skills/benchmarks',
+      opportunities: '/api/skills/opportunities'
+    }
+  });
+});
+
 // Base health check
 app.get('/api/health', (_req, res) => {
-  res.status(200).json({ status: 'ok', message: 'API is healthy' });
+  res.status(200).json({
+    status: 'ok',
+    database: isDatabaseConnected() ? 'connected' : 'disconnected',
+    message: 'API is healthy'
+  });
 });
 
 // Auth & user routes

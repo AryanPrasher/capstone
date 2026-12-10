@@ -1,41 +1,43 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { buildApiUrl, parseJsonSafely } from '../utils/api';
 
 const AuthContext = createContext(null);
 
-const DEFAULT_USERS = [
-  {
-    name: 'Aryan Prasher',
-    email: 'aryan@skillsync.edu',
-    username: 'aryan',
-    password: 'password123',
-    role: 'student',
-    institutionName: 'Apex Institute of Technology',
-    department: 'Computer Science & Engineering',
-    avatarSeed: 'aryan',
-    joinedAt: new Date().toISOString()
-  }
-];
+function toSessionUser(userData, fallback = {}) {
+  return {
+    id: userData._id || userData.id,
+    name: userData.name,
+    email: userData.email,
+    username: userData.username,
+    role: userData.role || fallback.role || 'student',
+    institutionName: userData.institutionName ?? fallback.institutionName ?? '',
+    organizationName: userData.organizationName ?? fallback.organizationName ?? '',
+    department: userData.department ?? fallback.department ?? '',
+    avatarSeed: userData.avatarSeed || userData.username || fallback.username || '',
+    loginTime: new Date().toISOString()
+  };
+}
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => {
     try {
-      return localStorage.getItem('skillsync_auth_token') || null;
+      const saved = localStorage.getItem('skillsync_auth_token');
+      // Clear legacy mock local tokens so sessions always reflect MongoDB auth
+      if (saved && saved.startsWith('local_token_')) {
+        localStorage.removeItem('skillsync_auth_token');
+        localStorage.removeItem('skillsync_auth_session');
+        return null;
+      }
+      return saved || null;
     } catch {
       return null;
     }
   });
 
-  const [users, setUsers] = useState(() => {
-    try {
-      const saved = localStorage.getItem('skillsync_auth_users');
-      return saved ? JSON.parse(saved) : DEFAULT_USERS;
-    } catch {
-      return DEFAULT_USERS;
-    }
-  });
-
   const [currentUser, setCurrentUser] = useState(() => {
     try {
+      const savedToken = localStorage.getItem('skillsync_auth_token');
+      if (!savedToken || savedToken.startsWith('local_token_')) return null;
       const saved = localStorage.getItem('skillsync_auth_session');
       return saved ? JSON.parse(saved) : null;
     } catch {
@@ -44,14 +46,6 @@ export function AuthProvider({ children }) {
   });
 
   const [toast, setToast] = useState(null);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('skillsync_auth_users', JSON.stringify(users));
-    } catch (e) {
-      console.error('Failed to persist users to localStorage', e);
-    }
-  }, [users]);
 
   useEffect(() => {
     try {
@@ -93,70 +87,37 @@ export function AuthProvider({ children }) {
       return { success: false, message: 'Please enter both username/email and password.' };
     }
 
-    // Try backend API first
     try {
-      const response = await fetch('/api/auth/login', {
+      const response = await fetch(buildApiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: cleanId, password: cleanPass })
       });
 
-      const data = await response.json();
+      const data = await parseJsonSafely(response);
 
-      if (response.ok && data.success) {
-        const sessionUser = {
-          id: data.user._id || data.user.id,
-          name: data.user.name,
-          email: data.user.email,
-          username: data.user.username,
-          role: data.user.role || 'student',
-          institutionName: data.user.institutionName || '',
-          organizationName: data.user.organizationName || '',
-          department: data.user.department || '',
-          avatarSeed: data.user.avatarSeed || data.user.username,
-          loginTime: new Date().toISOString()
-        };
-
+      if (response.ok && data?.success && data?.user) {
+        const sessionUser = toSessionUser(data.user);
         setToken(data.token);
         setCurrentUser(sessionUser);
         showToast(`Welcome back, ${sessionUser.name}!`, 'success');
         return { success: true, user: sessionUser };
-      } else if (response.status === 400 || response.status === 401) {
-        showToast(data.message || 'Invalid credentials', 'error');
-        return { success: false, message: data.message || 'Invalid credentials' };
       }
+
+      const errorMessage =
+        data?.message ||
+        (response.status >= 500
+          ? 'Backend server or MongoDB is currently unavailable. Please ensure both are running.'
+          : 'Invalid credentials');
+      showToast(errorMessage, 'error');
+      return { success: false, message: errorMessage };
     } catch (apiErr) {
-      console.warn('API unavailable, falling back to local session store:', apiErr.message);
+      console.error('Login request failed:', apiErr);
+      const errorMessage =
+        'Cannot reach the backend server on port 5000. Start the app with "npm run dev" from the project root.';
+      showToast(errorMessage, 'error');
+      return { success: false, message: errorMessage };
     }
-
-    // Client local store fallback
-    const localUser = users.find(
-      (u) =>
-        (u.username.toLowerCase() === cleanId || u.email.toLowerCase() === cleanId) &&
-        u.password === cleanPass
-    );
-
-    if (!localUser) {
-      showToast('Invalid username or password', 'error');
-      return { success: false, message: 'Invalid username/email or password.' };
-    }
-
-    const sessionUser = {
-      name: localUser.name,
-      email: localUser.email,
-      username: localUser.username,
-      role: localUser.role || 'student',
-      institutionName: localUser.institutionName || '',
-      organizationName: localUser.organizationName || '',
-      department: localUser.department || '',
-      avatarSeed: localUser.avatarSeed || localUser.username,
-      loginTime: new Date().toISOString()
-    };
-
-    setToken('local_token_' + Date.now());
-    setCurrentUser(sessionUser);
-    showToast(`Welcome back, ${sessionUser.name}!`, 'success');
-    return { success: true, user: sessionUser };
   };
 
   const register = async ({
@@ -184,9 +145,8 @@ export function AuthProvider({ children }) {
       return { success: false, message: 'Password must be at least 6 characters.' };
     }
 
-    // Try backend API first
     try {
-      const response = await fetch('/api/auth/register', {
+      const response = await fetch(buildApiUrl('/api/auth/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -201,83 +161,48 @@ export function AuthProvider({ children }) {
         })
       });
 
-      const data = await response.json();
+      const data = await parseJsonSafely(response);
 
-      if (response.ok && data.success) {
-        const sessionUser = {
-          id: data.user._id || data.user.id,
-          name: data.user.name,
-          email: data.user.email,
-          username: data.user.username,
-          role: data.user.role || role,
-          institutionName: data.user.institutionName || institutionName,
-          organizationName: data.user.organizationName || organizationName,
-          department: data.user.department || department,
-          avatarSeed: data.user.avatarSeed || cleanUsername,
-          loginTime: new Date().toISOString()
-        };
+      if (response.ok && data?.success && data?.user) {
+        const sessionUser = toSessionUser(data.user, {
+          role,
+          institutionName,
+          organizationName,
+          department,
+          username: cleanUsername
+        });
 
         setToken(data.token);
         setCurrentUser(sessionUser);
-        setUsers((prev) => [...prev, { ...sessionUser, password: cleanPassword }]);
-        showToast(`Account registered! Welcome to SkillSync, ${sessionUser.name}!`, 'success');
+        showToast(`Account registered in MongoDB! Welcome to SkillSync, ${sessionUser.name}!`, 'success');
         return { success: true, user: sessionUser };
-      } else if (response.status === 400) {
-        showToast(data.message || 'Registration failed', 'error');
-        return { success: false, message: data.message || 'Registration failed' };
       }
+
+      const errorMessage =
+        data?.message ||
+        (response.status >= 500
+          ? 'Database save failed or backend server is not running. Please check MongoDB connection and server logs.'
+          : 'Registration failed');
+      showToast(errorMessage, 'error');
+      return { success: false, message: errorMessage };
     } catch (apiErr) {
-      console.warn('API unavailable, registering locally:', apiErr.message);
+      console.error('Registration request failed:', apiErr);
+      const errorMessage =
+        'Cannot reach the backend server on port 5000. Start the app with "npm run dev" from the project root.';
+      showToast(errorMessage, 'error');
+      return { success: false, message: errorMessage };
     }
-
-    // Client local store fallback
-    const existing = users.find(
-      (u) => u.username.toLowerCase() === cleanUsername || u.email.toLowerCase() === cleanEmail
-    );
-
-    if (existing) {
-      const field = existing.username.toLowerCase() === cleanUsername ? 'Username' : 'Email';
-      showToast(`${field} is already in use`, 'error');
-      return { success: false, message: `${field} is already taken.` };
-    }
-
-    const newUser = {
-      name: cleanName,
-      email: cleanEmail,
-      username: cleanUsername,
-      password: cleanPassword,
-      role,
-      institutionName: (institutionName || '').trim(),
-      organizationName: (organizationName || '').trim(),
-      department: (department || '').trim(),
-      joinedAt: new Date().toISOString(),
-      avatarSeed: cleanUsername
-    };
-
-    setUsers((prev) => [...prev, newUser]);
-
-    const sessionUser = {
-      name: newUser.name,
-      email: newUser.email,
-      username: newUser.username,
-      role: newUser.role,
-      institutionName: newUser.institutionName,
-      organizationName: newUser.organizationName,
-      department: newUser.department,
-      avatarSeed: newUser.avatarSeed,
-      loginTime: new Date().toISOString()
-    };
-
-    setToken('local_token_' + Date.now());
-    setCurrentUser(sessionUser);
-    showToast(`Account created! Welcome, ${newUser.name}!`, 'success');
-    return { success: true, user: sessionUser };
   };
 
   const logout = () => {
     const prevName = currentUser?.name || 'User';
     setToken(null);
     setCurrentUser(null);
+    try {
+      localStorage.removeItem('skillsync_custom_profile');
+    } catch {
+      // Ignore storage cleanup errors
+    }
     showToast(`Signed out successfully. See you soon, ${prevName}!`, 'info');
   };
 
@@ -288,14 +213,13 @@ export function AuthProvider({ children }) {
       value={{
         token,
         currentUser,
-        isAuthenticated: !!currentUser,
+        isAuthenticated: !!currentUser && !!token,
         login,
         register,
         logout,
         toast,
         showToast,
-        dismissToast,
-        registeredCount: users.length
+        dismissToast
       }}
     >
       {children}

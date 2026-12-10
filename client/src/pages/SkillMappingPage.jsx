@@ -2,198 +2,17 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-// Standardized Fallback Data
-const FALLBACK_BENCHMARKS = [
-  {
-    id: 'fullstack_mern',
-    title: 'Full Stack MERN Developer',
-    domain: 'Software Engineering',
-    description: 'Builds end-to-end web applications with React, Node.js, Express, and MongoDB.',
-    averageStipend: '₹35,000 - ₹60,000 / mo',
-    averagePackage: '₹8 - 16 LPA',
-    requiredSkills: [
-      { id: 'react', name: 'React.js', weight: 3, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'javascript', name: 'JavaScript (ES6+)', weight: 3, minLevel: 'Advanced', isMandatory: true },
-      { id: 'nodejs', name: 'Node.js', weight: 3, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'express', name: 'Express.js', weight: 2, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'mongodb', name: 'MongoDB (NoSQL)', weight: 2, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'rest_api', name: 'RESTful API Design', weight: 2, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'git_github', name: 'Git & Version Control', weight: 2, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'dsa', name: 'Data Structures & Algorithms', weight: 2, minLevel: 'Intermediate', isMandatory: false },
-      { id: 'docker', name: 'Docker & Containerization', weight: 1, minLevel: 'Beginner', isMandatory: false },
-      { id: 'typescript', name: 'TypeScript', weight: 1, minLevel: 'Beginner', isMandatory: false }
-    ],
-    recommendedCourses: [
-      { skill: 'Docker & Containerization', title: 'Containerize Full-Stack Apps with Docker & Compose', resource: 'Docker Official Docs & Coursera' },
-      { skill: 'TypeScript', title: 'TypeScript for React & Node Backend Developers', resource: 'ExecuteProgram / TotalTypeScript' },
-      { skill: 'Data Structures & Algorithms', title: 'Algorithmic Problem Solving in JavaScript', resource: 'LeetCode & NeetCode' }
-    ]
-  },
-  {
-    id: 'ai_ml_engineer',
-    title: 'AI / Machine Learning Engineer',
-    domain: 'Artificial Intelligence & Data',
-    description: 'Designs, trains, and deploys predictive machine learning and NLP models.',
-    averageStipend: '₹40,000 - ₹75,000 / mo',
-    averagePackage: '₹10 - 22 LPA',
-    requiredSkills: [
-      { id: 'python', name: 'Python', weight: 3, minLevel: 'Advanced', isMandatory: true },
-      { id: 'machine_learning', name: 'Machine Learning Fundamentals', weight: 3, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'data_analysis', name: 'Pandas & NumPy Data Analysis', weight: 3, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'deep_learning', name: 'Deep Learning & Neural Networks', weight: 2, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'nlp', name: 'Natural Language Processing (NLP)', weight: 2, minLevel: 'Beginner', isMandatory: false },
-      { id: 'dsa', name: 'Data Structures & Algorithms', weight: 2, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'git_github', name: 'Git & Version Control', weight: 1, minLevel: 'Intermediate', isMandatory: false },
-      { id: 'rest_api', name: 'RESTful API Design', weight: 1, minLevel: 'Beginner', isMandatory: false }
-    ],
-    recommendedCourses: [
-      { skill: 'Natural Language Processing (NLP)', title: 'HuggingFace Transformers & LLM Fine-tuning', resource: 'DeepLearning.AI' },
-      { skill: 'Deep Learning & Neural Networks', title: 'Deep Learning Specialization by Andrew Ng', resource: 'Coursera' },
-      { skill: 'RESTful API Design', title: 'Serving ML Models with FastAPI & Docker', resource: 'FastAPI Tutorial' }
-    ]
-  },
-  {
-    id: 'cloud_devops',
-    title: 'Cloud & DevOps Engineer',
-    domain: 'Infrastructure & Cloud Systems',
-    description: 'Automates deployments, CI/CD pipelines, container orchestration, and cloud infrastructure.',
-    averageStipend: '₹35,000 - ₹65,000 / mo',
-    averagePackage: '₹9 - 18 LPA',
-    requiredSkills: [
-      { id: 'linux', name: 'Linux System Administration', weight: 3, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'docker', name: 'Docker & Containerization', weight: 3, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'aws', name: 'AWS Cloud Services', weight: 3, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'cicd', name: 'CI/CD Pipelines & GitHub Actions', weight: 3, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'kubernetes', name: 'Kubernetes', weight: 2, minLevel: 'Beginner', isMandatory: false },
-      { id: 'python', name: 'Python', weight: 2, minLevel: 'Intermediate', isMandatory: false },
-      { id: 'git_github', name: 'Git & Version Control', weight: 2, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'os_networking', name: 'OS & Computer Networks', weight: 2, minLevel: 'Intermediate', isMandatory: true }
-    ],
-    recommendedCourses: [
-      { skill: 'Kubernetes', title: 'Certified Kubernetes Administrator (CKA) Hands-on', resource: 'KodeKloud' },
-      { skill: 'AWS Cloud Services', title: 'AWS Certified Solutions Architect Associate', resource: 'AWS Skill Builder' },
-      { skill: 'CI/CD Pipelines & GitHub Actions', title: 'Automated CI/CD with GitHub Actions', resource: 'GitHub Learning Lab' }
-    ]
-  },
-  {
-    id: 'backend_engineer',
-    title: 'Backend Systems Engineer',
-    domain: 'Software Engineering',
-    description: 'Designs resilient server architectures, high-performance APIs, and database models.',
-    averageStipend: '₹35,000 - ₹60,000 / mo',
-    averagePackage: '₹8 - 17 LPA',
-    requiredSkills: [
-      { id: 'nodejs', name: 'Node.js', weight: 3, minLevel: 'Advanced', isMandatory: true },
-      { id: 'express', name: 'Express.js', weight: 2, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'postgresql', name: 'PostgreSQL (SQL)', weight: 3, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'rest_api', name: 'RESTful API Design', weight: 3, minLevel: 'Advanced', isMandatory: true },
-      { id: 'system_design', name: 'System Design & Architecture', weight: 2, minLevel: 'Intermediate', isMandatory: true },
-      { id: 'redis', name: 'Redis Caching', weight: 2, minLevel: 'Beginner', isMandatory: false },
-      { id: 'docker', name: 'Docker & Containerization', weight: 2, minLevel: 'Intermediate', isMandatory: false },
-      { id: 'dsa', name: 'Data Structures & Algorithms', weight: 3, minLevel: 'Advanced', isMandatory: true },
-      { id: 'dbms', name: 'Database Management Systems (DBMS)', weight: 2, minLevel: 'Intermediate', isMandatory: true }
-    ],
-    recommendedCourses: [
-      { skill: 'Redis Caching', title: 'High-Throughput Caching & Rate-Limiting with Redis', resource: 'Redis University' },
-      { skill: 'System Design & Architecture', title: 'System Design Primer & Scalable Architectures', resource: 'ByteByteGo' },
-      { skill: 'PostgreSQL (SQL)', title: 'Advanced SQL Query Optimization & Indexing', resource: 'Use The Index, Luke!' }
-    ]
-  }
-];
-
-const FALLBACK_OPPORTUNITIES = [
-  {
-    id: 'opp_fullstack_razorpay',
-    title: 'Full Stack Engineering Intern',
-    company: 'Razorpay Financial Cloud',
-    partnerType: 'FinTech Enterprise',
-    location: 'Bengaluru / Hybrid',
-    type: 'Internship (6 Months) + PPO',
-    stipend: '₹45,000 / month',
-    fullTimePackage: '₹14 - 18 LPA',
-    minCgpa: 7.5,
-    eligibleBatches: [2025, 2026, 2027],
-    targetRoleBenchmark: 'fullstack_mern',
-    requiredSkills: ['React.js', 'Node.js', 'Express.js', 'MongoDB (NoSQL)', 'RESTful API Design'],
-    preferredSkills: ['Docker & Containerization', 'TypeScript', 'Git & Version Control'],
-    deadline: '2026-11-15',
-    description: 'Collaborate with senior payment gateway engineers to build robust merchant checkout workflows and scalable microservices.'
-  },
-  {
-    id: 'opp_aiml_zomato',
-    title: 'Machine Learning / AI Associate Intern',
-    company: 'NeuralBytes AI Labs',
-    partnerType: 'AI & Data Tech Partner',
-    location: 'Gurugram / Onsite',
-    type: 'Summer Research Internship',
-    stipend: '₹50,000 / month',
-    fullTimePackage: '₹16 - 22 LPA',
-    minCgpa: 8.0,
-    eligibleBatches: [2025, 2026],
-    targetRoleBenchmark: 'ai_ml_engineer',
-    requiredSkills: ['Python', 'Machine Learning Fundamentals', 'Pandas & NumPy Data Analysis'],
-    preferredSkills: ['Deep Learning & Neural Networks', 'Natural Language Processing (NLP)', 'RESTful API Design'],
-    deadline: '2026-11-20',
-    description: 'Develop recommendation and demand-forecasting algorithms using PyTorch and scikit-learn on high-volume consumer telemetry data.'
-  },
-  {
-    id: 'opp_devops_cloudscale',
-    title: 'Cloud DevOps & SRE Intern',
-    company: 'CloudScale Infrastructure Solutions',
-    partnerType: 'Cloud Infrastructure Partner',
-    location: 'Remote / India',
-    type: 'Internship with Placement Offer',
-    stipend: '₹40,000 / month',
-    fullTimePackage: '₹12 - 16 LPA',
-    minCgpa: 7.0,
-    eligibleBatches: [2025, 2026],
-    targetRoleBenchmark: 'cloud_devops',
-    requiredSkills: ['Linux System Administration', 'Docker & Containerization', 'AWS Cloud Services'],
-    preferredSkills: ['CI/CD Pipelines & GitHub Actions', 'Kubernetes', 'Python'],
-    deadline: '2026-11-30',
-    description: 'Help automate infrastructure deployments, monitor containerized Kubernetes clusters, and build automated CI/CD test runners.'
-  },
-  {
-    id: 'opp_backend_cred',
-    title: 'Backend Systems Engineer - Campus Placement Drive',
-    company: 'FinVantage Systems',
-    partnerType: 'Enterprise Banking Partner',
-    location: 'Hyderabad / Hybrid',
-    type: 'Full-Time Campus Placement',
-    stipend: '₹55,000 / month (Internship)',
-    fullTimePackage: '₹15 - 20 LPA',
-    minCgpa: 7.5,
-    eligibleBatches: [2025, 2026],
-    targetRoleBenchmark: 'backend_engineer',
-    requiredSkills: ['Node.js', 'PostgreSQL (SQL)', 'RESTful API Design', 'Data Structures & Algorithms'],
-    preferredSkills: ['System Design & Architecture', 'Redis Caching', 'Docker & Containerization'],
-    deadline: '2026-12-05',
-    description: 'Engineer high-throughput transactional backends, implement distributed locks with Redis, and optimize complex relational database queries.'
-  },
-  {
-    id: 'opp_frontend_swiggy',
-    title: 'Frontend Experience Developer Intern',
-    company: 'HyperCart Digital',
-    partnerType: 'E-Commerce Industry Partner',
-    location: 'Remote / Hybrid',
-    type: 'Internship (3 Months)',
-    stipend: '₹35,000 / month',
-    fullTimePackage: '₹10 - 14 LPA',
-    minCgpa: 6.8,
-    eligibleBatches: [2025, 2026, 2027],
-    targetRoleBenchmark: 'fullstack_mern',
-    requiredSkills: ['React.js', 'JavaScript (ES6+)', 'HTML5 & CSS3'],
-    preferredSkills: ['TypeScript', 'Git & Version Control', 'Tailwind CSS'],
-    deadline: '2026-11-18',
-    description: 'Craft dynamic responsive UI features, optimize client render benchmarks, and implement stateful checkout interactions.'
-  }
-];
-
-const PROFICIENCY_LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
-const LEVEL_COLORS = { Beginner: '#38bdf8', Intermediate: '#818cf8', Advanced: '#a855f7', Expert: '#f59e0b' };
+import {
+  FALLBACK_BENCHMARKS,
+  FALLBACK_OPPORTUNITIES,
+  PROFICIENCY_LEVELS,
+  LEVEL_COLORS
+} from '../data/fallbackData';
+import { evaluateProfileLocally } from '../utils/skillEvaluator';
+import { buildApiUrl, parseJsonSafely } from '../utils/api';
 
 export default function SkillMappingPage() {
-  const { currentUser, token, logout, showToast } = useAuth();
+  const { token, currentUser, logout, showToast } = useAuth();
   const navigate = useNavigate();
 
   // Active main tab: 'builder' | 'audit' | 'internships'
@@ -273,15 +92,24 @@ export default function SkillMappingPage() {
   const [newCertIssuer, setNewCertIssuer] = useState('');
   const [newCertYear, setNewCertYear] = useState('2025');
 
-  // Load backend data
+  // Load backend data & authenticated MongoDB profile
   useEffect(() => {
     async function loadInitial() {
       try {
-        const [benchRes, taxRes, oppRes] = await Promise.all([
-          fetch('/api/skills/benchmarks'),
-          fetch('/api/skills/taxonomy'),
-          fetch('/api/skills/opportunities')
-        ]);
+        const requests = [
+          fetch(buildApiUrl('/api/skills/benchmarks')),
+          fetch(buildApiUrl('/api/skills/taxonomy')),
+          fetch(buildApiUrl('/api/skills/opportunities'))
+        ];
+        if (token) {
+          requests.push(
+            fetch(buildApiUrl('/api/skills/my-profile'), {
+              headers: { Authorization: `Bearer ${token}` }
+            })
+          );
+        }
+
+        const [benchRes, taxRes, oppRes, profileRes] = await Promise.all(requests);
 
         if (benchRes.ok) {
           const bData = await benchRes.json();
@@ -297,12 +125,29 @@ export default function SkillMappingPage() {
           const oData = await oppRes.json();
           if (oData.opportunities?.length) setOpportunities(oData.opportunities);
         }
+
+        if (profileRes?.ok) {
+          const pData = await profileRes.json();
+          if (pData.profile) {
+            setProfile((prev) => ({
+              ...prev,
+              ...pData.profile,
+              name: currentUser?.name || pData.profile.name || prev.name,
+              institutionName: currentUser?.institutionName || pData.profile.institutionName || prev.institutionName
+            }));
+          }
+          if (pData.audit) {
+            setAuditResult(pData.audit);
+          }
+        } else if (token) {
+          setAuditResult((prev) => prev || evaluateProfileLocally(profile, benchmarks, opportunities));
+        }
       } catch (err) {
         console.warn('Backend API note:', err.message);
       }
     }
     loadInitial();
-  }, []);
+  }, [token]);
 
   // Save profile to local storage whenever it changes
   useEffect(() => {
@@ -313,133 +158,62 @@ export default function SkillMappingPage() {
     }
   }, [profile]);
 
-  // Run Profile Check & Diagnostic Engine
-  const runProfileCheck = async (profileData = profile) => {
+  // Run Profile Check & Diagnostic Engine (persists to MongoDB when logged in)
+  const runProfileCheck = async (profileData = profile, persist = true) => {
     setIsAuditing(true);
+    const shouldPersist = persist && !!token;
     try {
-      const res = await fetch('/api/skills/check-and-suggest', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const endpoint = shouldPersist ? '/api/skills/my-profile' : '/api/skills/check-and-suggest';
+      const method = shouldPersist ? 'PUT' : 'POST';
+      const headers = { 'Content-Type': 'application/json' };
+      if (shouldPersist) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
+      const res = await fetch(buildApiUrl(endpoint), {
+        method,
+        headers,
         body: JSON.stringify(profileData)
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data.audit) {
-          setAuditResult(data.audit);
-          setActiveTab('audit');
-          showToast('Profile Checked & Suggestions Generated!', 'success');
-          return;
-        }
+      const data = await parseJsonSafely(res);
+
+      if (res.ok && data?.audit) {
+        setAuditResult(data.audit);
+        setActiveTab('audit');
+        showToast(
+          shouldPersist ? 'Profile Saved to MongoDB & Suggestions Updated!' : 'Profile Checked & Suggestions Generated!',
+          'success'
+        );
+        return;
+      }
+
+      if (shouldPersist) {
+        showToast(data?.message || 'Could not save profile to MongoDB; showing local evaluation.', 'error');
       }
     } catch (e) {
       console.warn('API audit note, running local evaluator:', e.message);
+      if (shouldPersist) {
+        showToast('Backend unreachable; showing local evaluation (changes saved locally only).', 'error');
+      }
     } finally {
       setIsAuditing(false);
     }
 
     // Client-side fallback evaluator matching the algorithm
-    const PROFICIENCY_SCORES = { Beginner: 1, Intermediate: 2, Advanced: 3, Expert: 4 };
-    const currentBenchmark = benchmarks.find((b) => b.id === profileData.targetRole) || benchmarks[0];
-    const studentMap = new Map();
-    (profileData.skills || []).forEach((s) => {
-      studentMap.set((s.name || '').toLowerCase().replace(/[^a-z0-9]/g, ''), s);
-    });
-
-    let totalWeight = 0;
-    let earnedWeight = 0;
-    const matched = [];
-    const missing = [];
-
-    currentBenchmark.requiredSkills.forEach((req) => {
-      const reqKey = req.id.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const weight = req.weight || 1;
-      totalWeight += weight;
-
-      const studentSkill = studentMap.get(reqKey);
-      if (studentSkill) {
-        const studentScore = PROFICIENCY_SCORES[studentSkill.proficiency] || 2;
-        const requiredScore = PROFICIENCY_SCORES[req.minLevel] || 2;
-        const ratio = Math.min(1, studentScore / requiredScore);
-        earnedWeight += weight * ratio;
-
-        matched.push({
-          id: req.id,
-          name: req.name,
-          requiredLevel: req.minLevel,
-          studentLevel: studentSkill.proficiency,
-          isMandatory: req.isMandatory,
-          matchPercentage: Math.round(ratio * 100),
-          status: ratio >= 1 ? 'Proficient' : 'Upskilling Needed'
-        });
-      } else {
-        missing.push({
-          id: req.id,
-          name: req.name,
-          requiredLevel: req.minLevel,
-          isMandatory: req.isMandatory,
-          severity: req.isMandatory ? 'Critical Gap' : 'Recommended'
-        });
-      }
-    });
-
-    const matchScore = totalWeight > 0 ? Math.min(100, Math.round((earnedWeight / totalWeight) * 100)) : 0;
-    const matchedOpps = opportunities.map((opp) => {
-      let earned = 0;
-      opp.requiredSkills.forEach((req) => {
-        if (studentMap.has(req.toLowerCase().replace(/[^a-z0-9]/g, ''))) earned += 1.5;
-      });
-      const maxPts = opp.requiredSkills.length * 1.5;
-      const oppScore = maxPts > 0 ? Math.min(100, Math.round((earned / maxPts) * 100)) : 0;
-      const isEligible = Number(profileData.cgpa) >= opp.minCgpa;
-      return {
-        ...opp,
-        matchPercentage: oppScore,
-        isEligible,
-        eligibilityStatus: isEligible && oppScore >= 60 ? 'High Compatibility & Eligible' : isEligible ? 'Eligible (Partial Match)' : `CGPA Cutoff Unmet (Min ${opp.minCgpa})`,
-        statusColor: isEligible && oppScore >= 60 ? '#10b981' : isEligible ? '#6366f1' : '#ef4444'
-      };
-    }).sort((a, b) => b.matchPercentage - a.matchPercentage);
-
-    const fallbackAudit = {
-      completeness: 92,
-      skillAnalysis: {
-        matchScore,
-        readinessLevel: matchScore >= 80 ? 'Industry Ready (Top 10%)' : matchScore >= 60 ? 'Competitive Candidate' : 'Developing Profile',
-        badgeColor: matchScore >= 80 ? '#10b981' : matchScore >= 60 ? '#6366f1' : '#f59e0b',
-        benchmark: currentBenchmark,
-        matchedSkills: matched,
-        missingSkills: missing,
-        recommendations: currentBenchmark.recommendedCourses || []
-      },
-      matchedOpportunities: matchedOpps,
-      suggestions: [
-        {
-          type: 'critical',
-          title: 'Core Skill Deficiency Analysis',
-          message: missing.filter((m) => m.isMandatory).length > 0
-            ? `Your target role strictly demands: ${missing.filter((m) => m.isMandatory).map((m) => m.name).join(', ')}. Acquiring these will boost eligibility significantly.`
-            : 'Excellent coverage! You meet all mandatory competencies.',
-          action: 'Level up missing proficiencies using the learning pathways below.'
-        },
-        {
-          type: 'opportunity',
-          title: 'Internship & Campus Placement Matches',
-          message: `You currently qualify for ${matchedOpps.filter((o) => o.isEligible).length} out of ${matchedOpps.length} active campus corporate drives.`,
-          action: 'Apply to matched drives or bridge criteria.'
-        }
-      ]
-    };
+    const fallbackAudit = evaluateProfileLocally(profileData, benchmarks, opportunities);
 
     setAuditResult(fallbackAudit);
     setActiveTab('audit');
-    showToast('Profile Checked & Suggestions Generated!', 'success');
+    if (!shouldPersist) {
+      showToast('Profile Checked & Suggestions Generated!', 'success');
+    }
   };
 
-  // Run audit automatically on initial mount if not audited yet
+  // Run audit automatically on initial mount for guest mode
   useEffect(() => {
-    if (!auditResult) {
-      runProfileCheck(profile);
+    if (!token && !auditResult) {
+      runProfileCheck(profile, false);
     }
   }, []);
 
@@ -468,20 +242,24 @@ export default function SkillMappingPage() {
     e.preventDefault();
     if (!newSkillName.trim()) return;
     const clean = newSkillName.trim();
-    if (profile.skills.some((s) => s.name.toLowerCase() === clean.toLowerCase())) {
+    const normClean = clean.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (profile.skills.some((s) => s.name.toLowerCase().replace(/[^a-z0-9]/g, '') === normClean)) {
       showToast(`${clean} is already added`, 'error');
       return;
     }
+    const matchedTax = availableSkills.find(
+      (s) => s.name.toLowerCase() === clean.toLowerCase() || s.id.toLowerCase() === clean.toLowerCase()
+    );
     const skillObj = {
-      id: clean.toLowerCase().replace(/[^a-z0-9]/g, '_'),
-      name: clean,
+      id: matchedTax?.id || clean.toLowerCase().replace(/[^a-z0-9]/g, '_'),
+      name: matchedTax?.name || clean,
       proficiency: newSkillProficiency,
-      category: newSkillCategory
+      category: matchedTax?.category || newSkillCategory
     };
     setProfile((prev) => ({ ...prev, skills: [...prev.skills, skillObj] }));
     setNewSkillName('');
     setShowAddSkillModal(false);
-    showToast(`Added ${clean} (${newSkillProficiency})`, 'success');
+    showToast(`Added ${skillObj.name} (${newSkillProficiency})`, 'success');
   };
 
   const handleAddProject = (e) => {
@@ -585,7 +363,13 @@ export default function SkillMappingPage() {
               <div className="auth-user-chip">
                 <span className="user-dot" />
                 <span className="user-chip-name">{currentUser.name}</span>
-                <span className="user-chip-role">🎓 Student</span>
+                <span className="user-chip-role">
+                  {currentUser.role === 'institution_tpo'
+                    ? '🏛️ College TPO'
+                    : currentUser.role === 'industry_recruiter'
+                    ? '💼 Recruiter'
+                    : '🎓 Student'}
+                </span>
               </div>
               <button
                 type="button"
@@ -633,11 +417,11 @@ export default function SkillMappingPage() {
                   cy="50"
                   r="42"
                   strokeDasharray="264"
-                  strokeDashoffset={264 - (264 * (auditResult?.skillAnalysis?.matchScore || 70)) / 100}
+                  strokeDashoffset={264 - (264 * (auditResult?.skillAnalysis?.matchScore ?? 0)) / 100}
                 />
               </svg>
               <div className="score-ring-text">
-                <span className="score-number">{auditResult?.skillAnalysis?.matchScore || 0}%</span>
+                <span className="score-number">{auditResult?.skillAnalysis?.matchScore ?? 0}%</span>
                 <span className="score-label">Match</span>
               </div>
             </div>
@@ -979,7 +763,10 @@ export default function SkillMappingPage() {
                 <span className="stat-title">Academic Eligibility</span>
                 <div className="stat-value-row">
                   <span className="stat-big-num">{profile.cgpa} CGPA</span>
-                  <span className="stat-badge green">Passed Cutoffs</span>
+                  <span className="stat-badge green">
+                    {auditResult.matchedOpportunities.filter((o) => Number(profile.cgpa) >= o.minCgpa).length}/
+                    {auditResult.matchedOpportunities.length} Cutoffs Met
+                  </span>
                 </div>
                 <span className="stat-note">Batch {profile.graduationYear} &bull; {profile.institutionName}</span>
               </div>
@@ -1129,7 +916,7 @@ export default function SkillMappingPage() {
                     </div>
 
                     <div className="opp-score-badge">
-                      <span className="opp-match-num">{opp.matchPercentage || 75}%</span>
+                      <span className="opp-match-num">{opp.matchPercentage ?? 0}%</span>
                       <span className="opp-match-lbl">Skill Match</span>
                     </div>
                   </div>
@@ -1161,7 +948,12 @@ export default function SkillMappingPage() {
                     <span className="skill-label">Required Skills:</span>
                     <div className="opp-skill-tags">
                       {opp.requiredSkills.map((sk) => {
-                        const hasSkill = profile.skills.some((s) => s.name.toLowerCase().includes(sk.toLowerCase().slice(0, 4)));
+                        const normSk = sk.toLowerCase().replace(/[^a-z0-9]/g, '');
+                        const hasSkill = profile.skills.some(
+                          (s) =>
+                            s.name.toLowerCase().replace(/[^a-z0-9]/g, '') === normSk ||
+                            (s.id && s.id.toLowerCase().replace(/[^a-z0-9]/g, '') === normSk)
+                        );
                         return (
                           <span key={sk} className={`opp-skill-pill ${hasSkill ? 'acquired' : 'missing'}`}>
                             {hasSkill ? '✓ ' : '✕ '} {sk}
@@ -1204,7 +996,12 @@ export default function SkillMappingPage() {
                   className="modal-input"
                   placeholder="e.g. TypeScript, Docker, Kubernetes..."
                   value={newSkillName}
-                  onChange={(e) => setNewSkillName(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setNewSkillName(val);
+                    const matchedTax = availableSkills.find((s) => s.name.toLowerCase() === val.trim().toLowerCase());
+                    if (matchedTax?.category) setNewSkillCategory(matchedTax.category);
+                  }}
                   list="skill-suggestions"
                   required
                   autoFocus

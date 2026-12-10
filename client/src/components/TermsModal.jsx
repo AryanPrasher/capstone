@@ -10,27 +10,28 @@ export default function TermsModal({ isOpen, onClose, onAccept }) {
         <div className="modal-header">
           <div className="modal-badge">✦</div>
           <h3>Terms &amp; Conditions</h3>
-          <p className="modal-subtitle">Nature &amp; Community Guidelines</p>
+          <p className="modal-subtitle">Academia-Industry Collaboration Guidelines</p>
         </div>
         <div className="modal-body">
           <h4>1. Privacy &amp; Data Security</h4>
           <p>
-            We prioritize the sanctity of your private information. Your credentials and personal
-            details are encrypted and never sold to third parties.
+            Your student or institutional credentials and personal details are encrypted and never
+            shared with unauthorized third parties.
           </p>
-          <h4>2. Mindful Community</h4>
+          <h4>2. Verified Academic Credentials</h4>
           <p>
-            Members agree to engage with empathy, respectful communication, and appreciation for
-            shared spaces. Harassment, spam, or disruptive behavior will lead to account suspension.
+            All submitted academic scores, CGPA metrics, and degree details must accurately represent
+            official university records for legitimate placement mapping.
           </p>
-          <h4>3. Account Responsibility</h4>
+          <h4>3. Account &amp; Recruitment Integrity</h4>
           <p>
-            You are responsible for safeguarding your login credentials. If you detect unauthorized
-            access, report it to our team immediately.
+            You are responsible for safeguarding your login credentials. Misrepresentation of skills,
+            spamming, or fraudulent job listings will result in immediate suspension.
           </p>
-          <h4>4. Sustainable Infrastructure</h4>
+          <h4>4. Industry Compliance</h4>
           <p>
-            Our platform operates with carbon-conscious hosting practices and minimal digital waste.
+            Corporate recruiters and academic TPOs agree to maintain transparent communication
+            and adhere to standardized campus hiring guidelines.
           </p>
         </div>
         <div className="modal-actions">

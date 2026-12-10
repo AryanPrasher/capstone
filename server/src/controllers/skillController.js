@@ -1,5 +1,5 @@
-import mongoose from 'mongoose';
 import User from '../models/User.js';
+import { isDatabaseConnected } from '../config/database.js';
 import { SKILL_CATEGORIES, STANDARDIZED_SKILLS, INDUSTRY_BENCHMARKS } from '../data/skillData.js';
 import { INDUSTRY_OPPORTUNITIES } from '../data/internshipData.js';
 
@@ -10,15 +10,36 @@ const PROFICIENCY_SCORES = {
   Expert: 4
 };
 
+function normalizeSkillKey(val = '') {
+  return String(val).toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+// Map canonical names/IDs from taxonomy so user-entered variants (e.g. "React.js" vs "react") resolve cleanly
+const TAXONOMY_KEY_TO_ID = new Map();
+STANDARDIZED_SKILLS.forEach((s) => {
+  TAXONOMY_KEY_TO_ID.set(normalizeSkillKey(s.id), s.id);
+  TAXONOMY_KEY_TO_ID.set(normalizeSkillKey(s.name), s.id);
+});
+
+function buildStudentSkillMap(studentSkills = []) {
+  const map = new Map();
+  studentSkills.forEach((s) => {
+    const idKey = normalizeSkillKey(s.id);
+    const nameKey = normalizeSkillKey(s.name);
+    if (idKey) map.set(idKey, s);
+    if (nameKey) map.set(nameKey, s);
+    const canonicalFromId = idKey ? TAXONOMY_KEY_TO_ID.get(idKey) : null;
+    const canonicalFromName = nameKey ? TAXONOMY_KEY_TO_ID.get(nameKey) : null;
+    if (canonicalFromId) map.set(normalizeSkillKey(canonicalFromId), s);
+    if (canonicalFromName) map.set(normalizeSkillKey(canonicalFromName), s);
+  });
+  return map;
+}
+
 // Compute match score, gaps, and recommendations against a benchmark
 export function computeSkillMatch(studentSkills = [], targetBenchmarkId = 'fullstack_mern') {
   const benchmark = INDUSTRY_BENCHMARKS.find((b) => b.id === targetBenchmarkId) || INDUSTRY_BENCHMARKS[0];
-
-  const studentSkillMap = new Map();
-  studentSkills.forEach((s) => {
-    const key = (s.id || s.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    studentSkillMap.set(key, s);
-  });
+  const studentSkillMap = buildStudentSkillMap(studentSkills);
 
   let totalWeight = 0;
   let earnedWeight = 0;
@@ -26,11 +47,12 @@ export function computeSkillMatch(studentSkills = [], targetBenchmarkId = 'fulls
   const missingSkills = [];
 
   benchmark.requiredSkills.forEach((req) => {
-    const reqKey = req.id.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const reqIdKey = normalizeSkillKey(req.id);
+    const reqNameKey = normalizeSkillKey(req.name);
     const weight = req.weight || 1;
     totalWeight += weight;
 
-    const studentSkill = studentSkillMap.get(reqKey);
+    const studentSkill = studentSkillMap.get(reqIdKey) || studentSkillMap.get(reqNameKey);
 
     if (studentSkill) {
       const studentScore = PROFICIENCY_SCORES[studentSkill.proficiency] || 2;
@@ -134,22 +156,27 @@ export function auditStudentProfile(profile = {}) {
   const skillAnalysis = computeSkillMatch(skills, targetRole);
 
   // 3. Match against Active Industry Opportunities (Internships & Placements)
-  const studentSkillSet = new Set(skills.map((s) => (s.name || '').toLowerCase().replace(/[^a-z0-9]/g, '')));
+  const studentSkillMap = buildStudentSkillMap(skills);
   const studentCgpa = Number(cgpa) || 0;
   const studentYear = Number(graduationYear) || 2026;
 
   const matchedOpportunities = INDUSTRY_OPPORTUNITIES.map((opp) => {
     let oppEarned = 0;
-    const oppTotal = opp.requiredSkills.length + (opp.preferredSkills?.length || 0);
 
     opp.requiredSkills.forEach((req) => {
-      const key = req.toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (studentSkillSet.has(key)) oppEarned += 1.5;
+      const key = normalizeSkillKey(req);
+      const canonical = TAXONOMY_KEY_TO_ID.get(key);
+      if (studentSkillMap.has(key) || (canonical && studentSkillMap.has(normalizeSkillKey(canonical)))) {
+        oppEarned += 1.5;
+      }
     });
 
     (opp.preferredSkills || []).forEach((pref) => {
-      const key = pref.toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (studentSkillSet.has(key)) oppEarned += 0.8;
+      const key = normalizeSkillKey(pref);
+      const canonical = TAXONOMY_KEY_TO_ID.get(key);
+      if (studentSkillMap.has(key) || (canonical && studentSkillMap.has(normalizeSkillKey(canonical)))) {
+        oppEarned += 0.8;
+      }
     });
 
     const maxPoints = (opp.requiredSkills.length * 1.5) + ((opp.preferredSkills?.length || 0) * 0.8);
@@ -323,49 +350,60 @@ export async function analyzeSkills(req, res) {
 export async function getMySkillProfile(req, res) {
   try {
     const userId = req.user?.id || req.user?._id;
-    let user = null;
+    let user = req.user || null;
 
-    if (mongoose.connection.readyState === 1 && userId) {
-      user = await User.findById(userId);
+    if (isDatabaseConnected() && userId && !user?.createdAt) {
+      user = await User.findById(userId).select('-password');
     }
 
+    const hasSavedProfile = Boolean(
+      user?.updatedAt && user?.createdAt && new Date(user.updatedAt).getTime() > new Date(user.createdAt).getTime()
+    );
+
+    const starterSkills = [
+      { id: 'react', name: 'React.js', proficiency: 'Advanced', category: 'Frontend Development' },
+      { id: 'javascript', name: 'JavaScript (ES6+)', proficiency: 'Advanced', category: 'Frontend Development' },
+      { id: 'nodejs', name: 'Node.js', proficiency: 'Intermediate', category: 'Backend & APIs' },
+      { id: 'express', name: 'Express.js', proficiency: 'Intermediate', category: 'Backend & APIs' },
+      { id: 'mongodb', name: 'MongoDB (NoSQL)', proficiency: 'Intermediate', category: 'Databases & Storage' },
+      { id: 'rest_api', name: 'RESTful API Design', proficiency: 'Intermediate', category: 'Backend & APIs' },
+      { id: 'git_github', name: 'Git & Version Control', proficiency: 'Advanced', category: 'Core Computer Science & Soft Skills' }
+    ];
+
+    const starterProjects = [
+      {
+        title: 'Campus Placement & Skill Mapping System',
+        description: 'A full-stack collaborative platform mapping academic curricula against real-world recruitment benchmarks with automated gap diagnostics.',
+        techStack: ['React', 'Node.js', 'Express', 'MongoDB'],
+        githubUrl: 'https://github.com/aryanprasher/capstone',
+        liveUrl: 'http://localhost:5173'
+      }
+    ];
+
+    const starterCerts = [
+      {
+        name: 'Meta Front-End Developer Specialization',
+        issuer: 'Coursera / Meta',
+        issueYear: '2025',
+        credentialUrl: 'https://coursera.org/verify/meta-frontend'
+      }
+    ];
+
     const defaultProfile = {
-      name: user?.name || req.user?.name || 'Aryan Prasher',
+      name: user?.name || '',
       degree: user?.degree || 'B.Tech Computer Science & Engineering',
-      institutionName: user?.institutionName || req.user?.institutionName || 'Apex Institute of Technology',
-      cgpa: user?.cgpa || 8.6,
-      graduationYear: user?.graduationYear || 2026,
-      bio: user?.bio || 'Aspiring Full Stack Engineer passionate about building scalable, high-performance web systems.',
-      githubUrl: user?.githubUrl || 'https://github.com/aryanprasher',
-      linkedinUrl: user?.linkedinUrl || 'https://linkedin.com/in/aryanprasher',
+      institutionName: user?.institutionName || '',
+      studentId: user?.studentId || '',
+      cgpa: user?.cgpa ?? 8.4,
+      graduationYear: user?.graduationYear ?? 2026,
+      bio: user?.bio || '',
+      githubUrl: user?.githubUrl || '',
+      linkedinUrl: user?.linkedinUrl || '',
       portfolioUrl: user?.portfolioUrl || '',
       targetRole: user?.targetRole || 'fullstack_mern',
-      skills: user?.skills?.length ? user.skills : [
-        { id: 'react', name: 'React.js', proficiency: 'Advanced', category: 'Frontend Development' },
-        { id: 'javascript', name: 'JavaScript (ES6+)', proficiency: 'Advanced', category: 'Frontend Development' },
-        { id: 'nodejs', name: 'Node.js', proficiency: 'Intermediate', category: 'Backend & APIs' },
-        { id: 'express', name: 'Express.js', proficiency: 'Intermediate', category: 'Backend & APIs' },
-        { id: 'mongodb', name: 'MongoDB (NoSQL)', proficiency: 'Intermediate', category: 'Databases & Storage' },
-        { id: 'rest_api', name: 'RESTful API Design', proficiency: 'Intermediate', category: 'Backend & APIs' },
-        { id: 'git_github', name: 'Git & Version Control', proficiency: 'Advanced', category: 'Core Computer Science & Soft Skills' }
-      ],
-      projects: user?.projects?.length ? user.projects : [
-        {
-          title: 'Campus Placement & Skill Mapping System',
-          description: 'A full-stack collaborative platform mapping academic curricula against real-world recruitment benchmarks with automated gap diagnostics.',
-          techStack: ['React', 'Node.js', 'Express', 'MongoDB'],
-          githubUrl: 'https://github.com/aryanprasher/capstone',
-          liveUrl: 'http://localhost:5173'
-        }
-      ],
-      certifications: user?.certifications?.length ? user.certifications : [
-        {
-          name: 'Meta Front-End Developer Specialization',
-          issuer: 'Coursera / Meta',
-          issueYear: '2025',
-          credentialUrl: 'https://coursera.org/verify/meta-frontend'
-        }
-      ]
+      skills: hasSavedProfile || user?.skills?.length ? user.skills : starterSkills,
+      projects: hasSavedProfile || user?.projects?.length ? user.projects : starterProjects,
+      certifications: hasSavedProfile || user?.certifications?.length ? user.certifications : starterCerts
     };
 
     const audit = auditStudentProfile(defaultProfile);
@@ -386,10 +424,19 @@ export async function updateMySkillProfile(req, res) {
     const userId = req.user?.id || req.user?._id;
     const profileData = req.body || {};
 
-    if (mongoose.connection.readyState === 1 && userId) {
+    if (!isDatabaseConnected()) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection unavailable. Profile could not be persisted.'
+      });
+    }
+
+    if (userId) {
       await User.findByIdAndUpdate(
         userId,
         {
+          ...(profileData.name ? { name: profileData.name } : {}),
+          ...(profileData.studentId !== undefined ? { studentId: profileData.studentId } : {}),
           degree: profileData.degree,
           institutionName: profileData.institutionName,
           cgpa: profileData.cgpa,
@@ -403,7 +450,7 @@ export async function updateMySkillProfile(req, res) {
           projects: profileData.projects,
           certifications: profileData.certifications
         },
-        { new: true }
+        { new: true, runValidators: true }
       );
     }
 
@@ -416,6 +463,10 @@ export async function updateMySkillProfile(req, res) {
       audit
     });
   } catch (err) {
+    if (err.name === 'ValidationError') {
+      const firstMsg = Object.values(err.errors).map((e) => e.message)[0] || err.message;
+      return res.status(400).json({ success: false, message: firstMsg });
+    }
     return res.status(500).json({ success: false, message: err.message });
   }
 }

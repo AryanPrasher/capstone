@@ -577,30 +577,6 @@ button, input {
   cursor: not-allowed;
 }
 
-/* Demo Fast Fill Chip */
-.demo-hint-container {
-  display: flex;
-  justify-content: center;
-  margin: 6px 0 10px 0;
-}
-
-.demo-chip {
-  background: #f4f0fa;
-  border: 1px dashed rgba(76, 20, 140, 0.3);
-  color: var(--purple-800);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 12px;
-  border-radius: 9999px;
-  cursor: pointer;
-  transition: var(--transition-smooth);
-}
-
-.demo-chip:hover {
-  background: #ebe3f7;
-  border-style: solid;
-}
-
 /* ==========================================================================
    Divider "— Or —"
    ========================================================================== */
@@ -1338,10 +1314,6 @@ button, input {
     padding-inline: 24px;
   }
 
-  .nav-label {
-    display: none;
-  }
-
   .nav-pill {
     padding: 8px 12px;
   }
@@ -1517,19 +1489,6 @@ button, input {
   color: var(--purple-900);
 }
 
-.package-tag {
-  font-size: 11px;
-  font-weight: 600;
-  color: #15803d;
-}
-
-/* Benchmarks Grid */
-.benchmarks-selection-section {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
 .section-title-bar {
   display: flex;
   flex-direction: column;
@@ -1545,91 +1504,6 @@ button, input {
 .section-subtitle {
   font-size: 13px;
   color: #6d6682;
-}
-
-.benchmark-cards-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-}
-
-.benchmark-card {
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: 20px;
-  padding: 20px;
-  cursor: pointer;
-  transition: var(--transition-smooth);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
-}
-
-.benchmark-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(113, 36, 204, 0.35);
-  box-shadow: 0 8px 24px rgba(45, 10, 85, 0.1);
-}
-
-.benchmark-card.selected {
-  background: #ffffff;
-  border: 2px solid var(--purple-600);
-  box-shadow: 0 10px 30px rgba(45, 10, 85, 0.15);
-}
-
-.benchmark-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.benchmark-domain {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--purple-600);
-  text-transform: uppercase;
-}
-
-.active-tag {
-  font-size: 10px;
-  font-weight: 700;
-  background: #f3e8ff;
-  color: var(--purple-800);
-  padding: 2px 7px;
-  border-radius: 9999px;
-}
-
-.benchmark-title {
-  font-size: 16px;
-  font-weight: 700;
-  color: #1a1528;
-}
-
-.benchmark-desc {
-  font-size: 12.5px;
-  color: #635d74;
-  line-height: 1.45;
-  flex: 1;
-}
-
-.benchmark-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 8px;
-  border-top: 1px solid #f0edf6;
-  font-size: 11.5px;
-}
-
-.skill-count-badge {
-  font-weight: 600;
-  color: #3b364c;
-}
-
-.stipend-badge {
-  font-weight: 700;
-  color: #047857;
 }
 
 /* Two Column Interactive Grid */
@@ -1666,184 +1540,6 @@ button, input {
   font-size: 12px;
   color: #79738d;
 }
-
-.header-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.add-skill-trigger-btn {
-  background: var(--btn-grad);
-  color: #ffffff;
-  border: none;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 7px 14px;
-  border-radius: 9999px;
-  cursor: pointer;
-  box-shadow: 0 3px 10px rgba(32, 10, 77, 0.25);
-  transition: var(--transition-smooth);
-}
-
-.add-skill-trigger-btn:hover {
-  transform: translateY(-1px);
-}
-
-.save-skills-btn {
-  background: #f3f0fb;
-  border: 1px solid rgba(76, 20, 140, 0.2);
-  color: var(--purple-800);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 7px 12px;
-  border-radius: 9999px;
-  cursor: pointer;
-}
-
-.category-scroll-bar {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.cat-pill {
-  border: 1px solid #e2dded;
-  background: #ffffff;
-  color: #555067;
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 5px 12px;
-  border-radius: 9999px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: var(--transition-smooth);
-}
-
-.cat-pill.active {
-  background: var(--purple-800);
-  color: #ffffff;
-  border-color: var(--purple-800);
-}
-
-/* User Skills Items */
-.user-skills-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: 480px;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-.user-skill-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #fbf9fd;
-  border: 1px solid #ede8f5;
-  border-radius: 16px;
-  padding: 10px 14px;
-  transition: var(--transition-smooth);
-}
-
-.user-skill-item:hover {
-  border-color: #d1c4e9;
-  background: #ffffff;
-}
-
-.skill-main-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.skill-name {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #201a33;
-}
-
-.skill-cat-label {
-  font-size: 10.5px;
-  color: #8c869e;
-}
-
-.skill-level-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.proficiency-selector {
-  display: flex;
-  background: #eeebf5;
-  padding: 2px;
-  border-radius: 9999px;
-}
-
-.lvl-btn {
-  border: 1px solid transparent;
-  background: transparent;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 3px 7px;
-  border-radius: 9999px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.lvl-btn.active {
-  background: #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-}
-
-.remove-skill-btn {
-  border: none;
-  background: #fee2e2;
-  color: #dc2626;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  font-size: 13px;
-  line-height: 1;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: all 0.2s ease;
-}
-
-.remove-skill-btn:hover {
-  background: #fca5a5;
-}
-
-/* Right Column: Matrix & Gaps */
-.ratio-badge {
-  background: #f3e8ff;
-  color: var(--purple-800);
-  font-weight: 700;
-  font-size: 12px;
-  padding: 4px 12px;
-  border-radius: 9999px;
-}
-
-.analysis-sub-section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.section-label {
-  font-size: 13.5px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.emerald-label { color: #059669; }
-.rose-label { color: #e11d48; }
-.purple-label { color: var(--purple-700); }
 
 .matched-chips-grid, .missing-chips-grid {
   display: grid;
@@ -1982,19 +1678,6 @@ button, input {
 
 .rec-target strong {
   color: var(--purple-700);
-}
-
-/* Modal Dialog */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(18, 1, 36, 0.45);
-  backdrop-filter: blur(8px);
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
 }
 
 .modal-content {
