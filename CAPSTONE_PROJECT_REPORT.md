@@ -194,6 +194,10 @@ $$\text{IsEligible}_k = (\text{CGPA}_{\text{student}} \ge \text{CGPA}_{\text{cut
 - **Compact 2-Column Registration & Footer Fix:** Converted [RegisterCard.jsx](file:///d:/Capstone/client/src/components/RegisterCard.jsx) into a compact `680px` 2-column desktop card and made ambient blobs `position: fixed` in [index.css](file:///d:/Capstone/client/src/index.css) to eliminate extra scroll whitespace below `.portal-footer`.
 - **TPO & Recruiter Portals + Student Enhancements:** Built [portalController.js](file:///d:/Capstone/server/src/controllers/portalController.js), [portalRoutes.js](file:///d:/Capstone/server/src/routes/portalRoutes.js), [TpoDashboardPage.jsx](file:///d:/Capstone/client/src/pages/TpoDashboardPage.jsx), and [RecruiterDashboardPage.jsx](file:///d:/Capstone/client/src/pages/RecruiterDashboardPage.jsx), plus Resume Text Skill Auto-Extractor, 4-Track Comparator, printable report, and real MongoDB drive applications.
 
+### Activity 9: Demo Data Seeding & Live Showcase Readiness
+- **Idempotent Multi-Collection Seeder:** Created [seedDemo.js](file:///d:/Capstone/server/src/seedDemo.js) (`npm run seed --workspace server`) and executed it against MongoDB Atlas `skillsync` without altering existing user accounts.
+- **Live Populated Collections:** Materialized all 4 collections for MongoDB Compass & live presentations (`users: 7`, `benchmarks: 4`, `opportunities: 5`, `applications: 5`) covering Students, College TPO, and Industry Recruiter roles.
+
 ---
 
 ## 6. How to Run, Deploy & Present This Project
@@ -221,6 +225,17 @@ npm run dev
 4. **TPO Governance (`/tpo`):** Log in as TPO to show cohort readiness KPIs, Top Batch Skill Gaps radar, and verify a student with **Verify ✓**.
 5. **Recruiter ATS (`/recruiter`):** Log in as Recruiter to publish a new drive (creates a doc in `opportunities`) and update an applicant's hiring stage to **Shortlisted** (updates `applications`).
 6. **MongoDB Compass:** Open `skillsync` to display all 4 live collections (`users`, `benchmarks`, `opportunities`, `applications`).
+
+### 6.4 Ready-to-Use Demo Credentials (Seeded in MongoDB Atlas)
+All demo accounts use password **`Password@123`** (seeded via `npm run seed --workspace server`):
+
+| Role | Username | Email | Workspace | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **🎓 Student** | `ananya_verma` | `ananya.verma@apex.edu` | `/skills` | Full Stack MERN, 8.9 CGPA, TPO-Verified |
+| **🎓 Student** | `rohit_mehta` | `rohit.mehta@apex.edu` | `/skills` | AI/ML Track, 8.3 CGPA, TPO-Verified |
+| **🎓 Student** | `kavya_nair` | `kavya.nair@apex.edu` | `/skills` | Cloud & DevOps, 7.8 CGPA, Pending Verify |
+| **🏛️ College / TPO** | `tpo_apex` | `tpo@apex.edu` | `/tpo` | Cohort analytics & student verification |
+| **💼 Recruiter** | `recruiter_razorpay` | `talent@razorpay-demo.com` | `/recruiter` | Drive publisher & ATS pipeline |
 
 ---
 
@@ -272,10 +287,11 @@ d:\Capstone/
 │           ├── TpoDashboardPage.jsx  <-- TPO cohort analytics & credential verification (/tpo)
 │           └── RecruiterDashboardPage.jsx <-- Drive publisher & ATS pipeline (/recruiter)
 └── server/                           <-- Express 4 REST API Backend (Render)
-    ├── package.json                  <-- Includes dev, build (node --check), start
+    ├── package.json                  <-- Includes dev, build (node --check), seed, start
     └── src/
         ├── app.js                    <-- CORS (CLIENT_URL + *.vercel.app), /api/auth, /api/skills, /api/portal
         ├── server.js                 <-- Startup DB retry, EADDRINUSE guard & graceful shutdown
+        ├── seedDemo.js               <-- Idempotent CLI seeder for demo users & applications
         ├── config/
         │   ├── database.js           <-- URI validator, 15s Atlas timeout, pooling & auto-seed trigger
         │   └── seedDatabase.js       <-- Idempotent seeder for benchmarks & opportunities

@@ -71,3 +71,20 @@ Live Architecture: **Vercel** (React 19 + Vite 6) &rarr; **Render** (Node.js + E
   - `VITE_API_URL=<your-render-url>` (e.g. `https://capstone-sq3i.onrender.com`)
 
 > After updating `VITE_API_URL` in Vercel, click **Redeploy** so Vite bakes the Render API URL into the production bundle. Update Render's `CLIENT_URL` to match your live Vercel URL.
+
+---
+
+## Demo Seeding & Credentials
+
+Seed sample students, a College TPO, an Industry Recruiter, and sample applications across all 4 MongoDB collections:
+```powershell
+npm run seed --workspace server
+```
+
+All seeded demo accounts use password **`Password@123`**:
+- **Student:** `ananya_verma` (`ananya.verma@apex.edu`) &rarr; `/skills`
+- **Student (AI/ML):** `rohit_mehta` (`rohit.mehta@apex.edu`) &rarr; `/skills`
+- **Student (Cloud):** `kavya_nair` (`kavya.nair@apex.edu`) &rarr; `/skills`
+- **College / TPO:** `tpo_apex` (`tpo@apex.edu`) &rarr; `/tpo`
+- **Industry Recruiter:** `recruiter_razorpay` (`talent@razorpay-demo.com`) &rarr; `/recruiter`
+
