@@ -98,6 +98,10 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: 'fullstack_mern'
     },
+    verifiedByTpo: {
+      type: Boolean,
+      default: false
+    },
     skills: [
       {
         id: { type: String, trim: true },

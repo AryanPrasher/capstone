@@ -95,7 +95,7 @@ export default function RegisterCard({ onNavigateLogin, onRegisterSuccess }) {
       <div className="signup-card-body">
         <div className="signup-header-section">
           <h1 className="auth-title">Create Account</h1>
-          <p className="auth-subtitle">Select your role to get started</p>
+          <p className="auth-subtitle">Select your portal role to register directly in MongoDB</p>
         </div>
 
         {/* Role Selector Segmented Controls */}
@@ -141,168 +141,172 @@ export default function RegisterCard({ onNavigateLogin, onRegisterSuccess }) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          {/* Name Pill Input */}
-          <div className="pill-input-group">
-            <input
-              id="signup-name"
-              type="text"
-              className="pill-input"
-              placeholder={role === 'industry_recruiter' ? 'Full Name / HR Lead' : 'Full Name'}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              autoComplete="name"
-            />
-          </div>
-
-          {/* Email Id Pill Input */}
-          <div className="pill-input-group">
-            <input
-              id="signup-email"
-              type="email"
-              className="pill-input"
-              placeholder={
-                role === 'student'
-                  ? 'Student Email (e.g. .edu)'
-                  : role === 'industry_recruiter'
-                  ? 'Official Corporate Email'
-                  : 'Institutional / TPO Email'
-              }
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
-          </div>
-
-          {/* Role-Specific Affiliation Input */}
-          {role === 'industry_recruiter' ? (
+        <form onSubmit={handleSubmit} className="auth-form signup-compact-form" noValidate>
+          <div className="signup-form-grid">
+            {/* Name Pill Input */}
             <div className="pill-input-group">
               <input
-                id="signup-org"
+                id="signup-name"
                 type="text"
                 className="pill-input"
-                placeholder="Company / Organization Name"
-                value={organizationName}
-                onChange={(e) => setOrganizationName(e.target.value)}
-                autoComplete="organization"
+                placeholder={role === 'industry_recruiter' ? 'Full Name / HR Lead' : 'Full Name'}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                autoComplete="name"
               />
             </div>
-          ) : (
+
+            {/* Email Id Pill Input */}
             <div className="pill-input-group">
               <input
-                id="signup-institution"
-                type="text"
+                id="signup-email"
+                type="email"
                 className="pill-input"
-                placeholder="College / University Name"
-                value={institutionName}
-                onChange={(e) => setInstitutionName(e.target.value)}
+                placeholder={
+                  role === 'student'
+                    ? 'Student Email (e.g. .edu)'
+                    : role === 'industry_recruiter'
+                    ? 'Official Corporate Email'
+                    : 'Institutional / TPO Email'
+                }
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
               />
             </div>
-          )}
 
-          {/* Department / Branch Input */}
-          <div className="pill-input-group">
-            <input
-              id="signup-department"
-              type="text"
-              className="pill-input"
-              placeholder={
-                role === 'student'
-                  ? 'Degree & Branch (e.g. B.Tech CSE)'
-                  : role === 'institution_tpo'
-                  ? 'Department (e.g. Placement Cell / CSE)'
-                  : 'Domain (e.g. Talent Acquisition / Tech)'
-              }
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-            />
-          </div>
+            {/* Role-Specific Affiliation Input */}
+            {role === 'industry_recruiter' ? (
+              <div className="pill-input-group">
+                <input
+                  id="signup-org"
+                  type="text"
+                  className="pill-input"
+                  placeholder="Company / Organization Name"
+                  value={organizationName}
+                  onChange={(e) => setOrganizationName(e.target.value)}
+                  autoComplete="organization"
+                />
+              </div>
+            ) : (
+              <div className="pill-input-group">
+                <input
+                  id="signup-institution"
+                  type="text"
+                  className="pill-input"
+                  placeholder="College / University Name"
+                  value={institutionName}
+                  onChange={(e) => setInstitutionName(e.target.value)}
+                />
+              </div>
+            )}
 
-          {/* Create Username Pill Input */}
-          <div className="pill-input-group">
-            <input
-              id="signup-username"
-              type="text"
-              className="pill-input"
-              placeholder="Create Username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              autoComplete="username"
-            />
-          </div>
+            {/* Department / Branch Input */}
+            <div className="pill-input-group">
+              <input
+                id="signup-department"
+                type="text"
+                className="pill-input"
+                placeholder={
+                  role === 'student'
+                    ? 'Degree & Branch (e.g. B.Tech CSE)'
+                    : role === 'institution_tpo'
+                    ? 'Department (e.g. Placement Cell / CSE)'
+                    : 'Domain (e.g. Talent Acquisition / Tech)'
+                }
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+              />
+            </div>
 
-          {/* Create Password Pill Input */}
-          <div className="pill-input-group password-group">
-            <input
-              id="signup-password"
-              type={showPassword ? 'text' : 'password'}
-              className="pill-input"
-              placeholder="Create Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="new-password"
-            />
-            <button
-              type="button"
-              className="pwd-toggle-btn"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              tabIndex={-1}
-            >
-              {showPassword ? (
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                  <line x1="1" y1="1" x2="23" y2="23" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-              )}
-            </button>
-          </div>
+            {/* Create Username Pill Input */}
+            <div className="pill-input-group">
+              <input
+                id="signup-username"
+                type="text"
+                className="pill-input"
+                placeholder="Create Username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+                autoComplete="username"
+              />
+            </div>
 
-          {/* Terms & Condition Agreement */}
-          <div className="terms-row">
-            <button
-              type="button"
-              className={`custom-circle-check ${agreeTerms ? 'checked' : ''}`}
-              onClick={() => setAgreeTerms(!agreeTerms)}
-              aria-checked={agreeTerms}
-              role="checkbox"
-              id="terms-checkbox"
-            >
-              <span className="inner-dot" />
-            </button>
-            <label htmlFor="terms-checkbox" className="terms-label" onClick={() => setAgreeTerms(!agreeTerms)}>
-              I agree with the{' '}
+            {/* Create Password Pill Input */}
+            <div className="pill-input-group password-group">
+              <input
+                id="signup-password"
+                type={showPassword ? 'text' : 'password'}
+                className="pill-input"
+                placeholder="Create Password (min 6 chars)"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete="new-password"
+              />
               <button
                 type="button"
-                className="terms-link-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowTermsModal(true);
-                }}
+                className="pwd-toggle-btn"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                tabIndex={-1}
               >
-                Terms &amp; Policies
+                {showPassword ? (
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
               </button>
-            </label>
+            </div>
           </div>
 
-          {/* Sign Up Primary Pill Button */}
-          <button
-            id="signup-submit-btn"
-            type="submit"
-            className="pill-submit-btn"
-            disabled={isLoading}
-          >
-            {isLoading ? <span className="spinner"></span> : 'Register as ' + (role === 'student' ? 'Student' : role === 'institution_tpo' ? 'TPO' : 'Recruiter')}
-          </button>
+          <div className="signup-bottom-actions-row">
+            {/* Terms & Condition Agreement */}
+            <div className="terms-row compact-terms">
+              <button
+                type="button"
+                className={`custom-circle-check ${agreeTerms ? 'checked' : ''}`}
+                onClick={() => setAgreeTerms(!agreeTerms)}
+                aria-checked={agreeTerms}
+                role="checkbox"
+                id="terms-checkbox"
+              >
+                <span className="inner-dot" />
+              </button>
+              <label htmlFor="terms-checkbox" className="terms-label" onClick={() => setAgreeTerms(!agreeTerms)}>
+                I agree with the{' '}
+                <button
+                  type="button"
+                  className="terms-link-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowTermsModal(true);
+                  }}
+                >
+                  Terms &amp; Policies
+                </button>
+              </label>
+            </div>
+
+            {/* Sign Up Primary Pill Button */}
+            <button
+              id="signup-submit-btn"
+              type="submit"
+              className="pill-submit-btn signup-submit-compact"
+              disabled={isLoading}
+            >
+              {isLoading ? <span className="spinner"></span> : 'Register as ' + (role === 'student' ? 'Student' : role === 'institution_tpo' ? 'TPO' : 'Recruiter')}
+            </button>
+          </div>
         </form>
 
         {/* Footer Navigation Link */}

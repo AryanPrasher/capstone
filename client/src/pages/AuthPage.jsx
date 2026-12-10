@@ -24,19 +24,25 @@ export default function AuthPage({ initialMode = 'login' }) {
     else setCurrentView('login');
   }, [location.pathname]);
 
-  // Automatically redirect authenticated user to main portal if on /login or /register
-  useEffect(() => {
-    if (isAuthenticated && (location.pathname === '/login' || location.pathname === '/register')) {
-      navigate('/skills', { replace: true });
-    }
-  }, [isAuthenticated, location.pathname, navigate]);
-
-  const handleLoginSuccess = () => {
-    navigate('/skills');
+  const getRoleDestination = (user) => {
+    if (user?.role === 'institution_tpo') return '/tpo';
+    if (user?.role === 'industry_recruiter') return '/recruiter';
+    return '/skills';
   };
 
-  const handleRegisterSuccess = () => {
-    navigate('/skills');
+  // Automatically redirect authenticated user to their workspace if on /login or /register
+  useEffect(() => {
+    if (isAuthenticated && (location.pathname === '/login' || location.pathname === '/register')) {
+      navigate(getRoleDestination(currentUser), { replace: true });
+    }
+  }, [isAuthenticated, currentUser, location.pathname, navigate]);
+
+  const handleLoginSuccess = (user) => {
+    navigate(getRoleDestination(user || currentUser));
+  };
+
+  const handleRegisterSuccess = (user) => {
+    navigate(getRoleDestination(user || currentUser));
   };
 
   const handleSignOut = () => {
@@ -56,10 +62,7 @@ export default function AuthPage({ initialMode = 'login' }) {
       <header className="app-topbar">
         <div
           className="brand-badge"
-          onClick={() => {
-            setCurrentView('login');
-            navigate('/login');
-          }}
+          onClick={() => navigate('/')}
           style={{ cursor: 'pointer' }}
           role="button"
           tabIndex={0}
@@ -71,6 +74,13 @@ export default function AuthPage({ initialMode = 'login' }) {
 
         {/* Topbar Actions */}
         <div className="topbar-actions">
+          <button
+            type="button"
+            className="topbar-nav-action-btn"
+            onClick={() => navigate('/')}
+          >
+            &larr; Home
+          </button>
           {isAuthenticated ? (
             <div className="auth-user-pill-container">
               <div className="auth-user-chip">

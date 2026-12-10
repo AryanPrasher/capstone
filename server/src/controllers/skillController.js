@@ -1,7 +1,33 @@
 import User from '../models/User.js';
+import Benchmark from '../models/Benchmark.js';
+import Opportunity from '../models/Opportunity.js';
 import { isDatabaseConnected } from '../config/database.js';
 import { SKILL_CATEGORIES, STANDARDIZED_SKILLS, INDUSTRY_BENCHMARKS } from '../data/skillData.js';
 import { INDUSTRY_OPPORTUNITIES } from '../data/internshipData.js';
+
+async function loadBenchmarks() {
+  if (isDatabaseConnected()) {
+    try {
+      const dbBenchmarks = await Benchmark.find().lean();
+      if (dbBenchmarks.length > 0) return dbBenchmarks;
+    } catch {
+      // Fallback to static benchmarks
+    }
+  }
+  return INDUSTRY_BENCHMARKS;
+}
+
+async function loadOpportunities() {
+  if (isDatabaseConnected()) {
+    try {
+      const dbOpps = await Opportunity.find({ isActive: true }).sort({ createdAt: -1 }).lean();
+      if (dbOpps.length > 0) return dbOpps;
+    } catch {
+      // Fallback to static opportunities
+    }
+  }
+  return INDUSTRY_OPPORTUNITIES;
+}
 
 const PROFICIENCY_SCORES = {
   Beginner: 1,
@@ -37,8 +63,12 @@ function buildStudentSkillMap(studentSkills = []) {
 }
 
 // Compute match score, gaps, and recommendations against a benchmark
-export function computeSkillMatch(studentSkills = [], targetBenchmarkId = 'fullstack_mern') {
-  const benchmark = INDUSTRY_BENCHMARKS.find((b) => b.id === targetBenchmarkId) || INDUSTRY_BENCHMARKS[0];
+export function computeSkillMatch(
+  studentSkills = [],
+  targetBenchmarkId = 'fullstack_mern',
+  benchmarksList = INDUSTRY_BENCHMARKS
+) {
+  const benchmark = benchmarksList.find((b) => b.id === targetBenchmarkId) || benchmarksList[0];
   const studentSkillMap = buildStudentSkillMap(studentSkills);
 
   let totalWeight = 0;
@@ -129,7 +159,11 @@ export function computeSkillMatch(studentSkills = [], targetBenchmarkId = 'fulls
 
 // Comprehensive Profile Audit & Suggestion Engine
 // Directly serves the capstone title: "Portal for Academia-Industry Collaboration for Skill Mapping, Internships and Placement"
-export function auditStudentProfile(profile = {}) {
+export function auditStudentProfile(
+  profile = {},
+  benchmarksList = INDUSTRY_BENCHMARKS,
+  opportunitiesList = INDUSTRY_OPPORTUNITIES
+) {
   const {
     name = '',
     degree = '',
@@ -152,15 +186,26 @@ export function auditStudentProfile(profile = {}) {
   if (certifications.length >= 1) completeness += 10;
   completeness = Math.min(100, completeness);
 
-  // 2. Skill Mapping Analysis against Target Role
-  const skillAnalysis = computeSkillMatch(skills, targetRole);
+  // 2. Skill Mapping Analysis against Target Role + Cross-Role Comparison
+  const skillAnalysis = computeSkillMatch(skills, targetRole, benchmarksList);
+  const roleComparisons = benchmarksList.map((b) => {
+    const res = computeSkillMatch(skills, b.id, benchmarksList);
+    return {
+      id: b.id,
+      title: b.title,
+      domain: b.domain,
+      matchScore: res.matchScore,
+      readinessLevel: res.readinessLevel,
+      badgeColor: res.badgeColor
+    };
+  }).sort((a, b) => b.matchScore - a.matchScore);
 
   // 3. Match against Active Industry Opportunities (Internships & Placements)
   const studentSkillMap = buildStudentSkillMap(skills);
   const studentCgpa = Number(cgpa) || 0;
   const studentYear = Number(graduationYear) || 2026;
 
-  const matchedOpportunities = INDUSTRY_OPPORTUNITIES.map((opp) => {
+  const matchedOpportunities = opportunitiesList.map((opp) => {
     let oppEarned = 0;
 
     opp.requiredSkills.forEach((req) => {
@@ -277,6 +322,7 @@ export function auditStudentProfile(profile = {}) {
   return {
     completeness,
     skillAnalysis,
+    roleComparisons,
     matchedOpportunities,
     suggestions,
     topRecommendedRole: skillAnalysis.benchmark.title,
@@ -300,9 +346,10 @@ export async function getTaxonomy(_req, res) {
 // GET /api/skills/benchmarks
 export async function getBenchmarks(_req, res) {
   try {
+    const benchmarks = await loadBenchmarks();
     return res.status(200).json({
       success: true,
-      benchmarks: INDUSTRY_BENCHMARKS
+      benchmarks
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -312,9 +359,10 @@ export async function getBenchmarks(_req, res) {
 // GET /api/skills/opportunities
 export async function getOpportunities(_req, res) {
   try {
+    const opportunities = await loadOpportunities();
     return res.status(200).json({
       success: true,
-      opportunities: INDUSTRY_OPPORTUNITIES
+      opportunities
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -325,7 +373,8 @@ export async function getOpportunities(_req, res) {
 export async function checkAndSuggestProfile(req, res) {
   try {
     const profile = req.body || {};
-    const auditResult = auditStudentProfile(profile);
+    const [benchmarks, opportunities] = await Promise.all([loadBenchmarks(), loadOpportunities()]);
+    const auditResult = auditStudentProfile(profile, benchmarks, opportunities);
     return res.status(200).json({
       success: true,
       audit: auditResult
@@ -339,7 +388,8 @@ export async function checkAndSuggestProfile(req, res) {
 export async function analyzeSkills(req, res) {
   try {
     const { skills = [], targetRoleId = 'fullstack_mern' } = req.body;
-    const analysis = computeSkillMatch(skills, targetRoleId);
+    const benchmarks = await loadBenchmarks();
+    const analysis = computeSkillMatch(skills, targetRoleId, benchmarks);
     return res.status(200).json({ success: true, analysis });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -406,10 +456,12 @@ export async function getMySkillProfile(req, res) {
       certifications: hasSavedProfile || user?.certifications?.length ? user.certifications : starterCerts
     };
 
-    const audit = auditStudentProfile(defaultProfile);
+    const [benchmarks, opportunities] = await Promise.all([loadBenchmarks(), loadOpportunities()]);
+    const audit = auditStudentProfile(defaultProfile, benchmarks, opportunities);
 
     return res.status(200).json({
       success: true,
+      verifiedByTpo: Boolean(user?.verifiedByTpo),
       profile: defaultProfile,
       audit
     });
@@ -454,7 +506,8 @@ export async function updateMySkillProfile(req, res) {
       );
     }
 
-    const audit = auditStudentProfile(profileData);
+    const [benchmarks, opportunities] = await Promise.all([loadBenchmarks(), loadOpportunities()]);
+    const audit = auditStudentProfile(profileData, benchmarks, opportunities);
 
     return res.status(200).json({
       success: true,

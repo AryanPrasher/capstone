@@ -92,7 +92,13 @@ export default function SkillMappingPage() {
   const [newCertIssuer, setNewCertIssuer] = useState('');
   const [newCertYear, setNewCertYear] = useState('2025');
 
-  // Load backend data & authenticated MongoDB profile
+  const [verifiedByTpo, setVerifiedByTpo] = useState(false);
+  const [myApplications, setMyApplications] = useState([]);
+  const [applyingOppId, setApplyingOppId] = useState(null);
+  const [showResumeModal, setShowResumeModal] = useState(false);
+  const [resumeText, setResumeText] = useState('');
+
+  // Load backend data & authenticated MongoDB profile + applications
   useEffect(() => {
     async function loadInitial() {
       try {
@@ -105,11 +111,14 @@ export default function SkillMappingPage() {
           requests.push(
             fetch(buildApiUrl('/api/skills/my-profile'), {
               headers: { Authorization: `Bearer ${token}` }
+            }),
+            fetch(buildApiUrl('/api/portal/applications/mine'), {
+              headers: { Authorization: `Bearer ${token}` }
             })
           );
         }
 
-        const [benchRes, taxRes, oppRes, profileRes] = await Promise.all(requests);
+        const [benchRes, taxRes, oppRes, profileRes, appsRes] = await Promise.all(requests);
 
         if (benchRes.ok) {
           const bData = await benchRes.json();
@@ -128,6 +137,7 @@ export default function SkillMappingPage() {
 
         if (profileRes?.ok) {
           const pData = await profileRes.json();
+          setVerifiedByTpo(Boolean(pData.verifiedByTpo));
           if (pData.profile) {
             setProfile((prev) => ({
               ...prev,
@@ -141,6 +151,11 @@ export default function SkillMappingPage() {
           }
         } else if (token) {
           setAuditResult((prev) => prev || evaluateProfileLocally(profile, benchmarks, opportunities));
+        }
+
+        if (appsRes?.ok) {
+          const aData = await appsRes.json();
+          if (Array.isArray(aData.applications)) setMyApplications(aData.applications);
         }
       } catch (err) {
         console.warn('Backend API note:', err.message);
@@ -309,6 +324,126 @@ export default function SkillMappingPage() {
     showToast('Certification removed', 'info');
   };
 
+  // Scan pasted resume text and auto-import matched standardized skills
+  const handleExtractFromResume = (e) => {
+    e.preventDefault();
+    const raw = resumeText.toLowerCase();
+    if (!raw.trim()) {
+      showToast('Paste some resume or project text first.', 'error');
+      return;
+    }
+
+    const aliasMap = {
+      react: ['react', 'reactjs', 'react.js'],
+      javascript: ['javascript', 'es6', 'js'],
+      typescript: ['typescript', 'ts'],
+      html_css: ['html', 'css', 'html5', 'css3'],
+      tailwind: ['tailwind', 'tailwindcss'],
+      nextjs: ['next.js', 'nextjs'],
+      vue: ['vue', 'vuejs'],
+      nodejs: ['node.js', 'nodejs', 'node'],
+      express: ['express', 'expressjs'],
+      python: ['python'],
+      java: ['java', 'spring boot', 'springboot'],
+      rest_api: ['rest', 'restful', 'api'],
+      graphql: ['graphql'],
+      django: ['django', 'fastapi'],
+      mongodb: ['mongodb', 'mongo', 'nosql'],
+      postgresql: ['postgres', 'postgresql', 'sql'],
+      mysql: ['mysql'],
+      redis: ['redis'],
+      docker: ['docker', 'container'],
+      kubernetes: ['kubernetes', 'k8s'],
+      aws: ['aws', 'amazon web services'],
+      cicd: ['ci/cd', 'cicd', 'github actions'],
+      linux: ['linux', 'ubuntu', 'bash'],
+      machine_learning: ['machine learning', 'scikit-learn', 'sklearn'],
+      deep_learning: ['deep learning', 'pytorch', 'tensorflow', 'neural network'],
+      nlp: ['nlp', 'natural language processing', 'llm', 'huggingface'],
+      data_analysis: ['pandas', 'numpy'],
+      dsa: ['data structures', 'algorithms', 'dsa', 'leetcode'],
+      dbms: ['dbms', 'database management'],
+      os_networking: ['operating system', 'computer networks'],
+      system_design: ['system design', 'microservices'],
+      git_github: ['git', 'github']
+    };
+
+    const existingKeys = new Set(
+      profile.skills.map((s) => (s.id || s.name).toLowerCase().replace(/[^a-z0-9]/g, ''))
+    );
+
+    const detected = [];
+    Object.entries(aliasMap).forEach(([skillId, terms]) => {
+      if (existingKeys.has(skillId.replace(/[^a-z0-9]/g, ''))) return;
+      const found = terms.some((term) => raw.includes(term));
+      if (found) {
+        const tax = availableSkills.find((s) => s.id === skillId);
+        if (tax && !existingKeys.has(tax.name.toLowerCase().replace(/[^a-z0-9]/g, ''))) {
+          detected.push({
+            id: tax.id,
+            name: tax.name,
+            proficiency: 'Intermediate',
+            category: tax.category
+          });
+        }
+      }
+    });
+
+    if (detected.length === 0) {
+      showToast('No new unrecognized skills found in the pasted text.', 'info');
+      setShowResumeModal(false);
+      return;
+    }
+
+    setProfile((prev) => ({ ...prev, skills: [...prev.skills, ...detected] }));
+    setResumeText('');
+    setShowResumeModal(false);
+    showToast(`Extracted and added ${detected.length} skill(s) from resume!`, 'success');
+  };
+
+  // Persist opportunity application to MongoDB applications collection
+  const handleApplyToDrive = async (opp) => {
+    if (!token) {
+      showToast('Please sign in or register as a Student to submit an application.', 'info');
+      navigate('/login');
+      return;
+    }
+    setApplyingOppId(opp.id);
+    try {
+      const res = await fetch(buildApiUrl('/api/portal/applications'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          opportunityId: opp.id,
+          opportunityTitle: opp.title,
+          company: opp.company,
+          matchScore: opp.matchPercentage ?? 0,
+          cgpaAtApply: Number(profile.cgpa) || 0,
+          isEligible: opp.isEligible !== false
+        })
+      });
+      const data = await parseJsonSafely(res);
+      if (res.ok && data?.success) {
+        setMyApplications((prev) => [data.application, ...prev]);
+        showToast(data.message, 'success');
+      } else if (res.status === 409 && data?.application) {
+        setMyApplications((prev) =>
+          prev.some((a) => a.opportunityId === opp.id) ? prev : [data.application, ...prev]
+        );
+        showToast(data.message, 'info');
+      } else {
+        showToast(data?.message || 'Could not submit application.', 'error');
+      }
+    } catch {
+      showToast('Failed to submit application to backend.', 'error');
+    } finally {
+      setApplyingOppId(null);
+    }
+  };
+
   const currentBenchmark = benchmarks.find((b) => b.id === profile.targetRole) || benchmarks[0];
 
   return (
@@ -320,7 +455,7 @@ export default function SkillMappingPage() {
 
       {/* Top Floating App Bar */}
       <header className="app-topbar skill-topbar">
-        <div className="brand-badge" onClick={() => navigate('/skills')} style={{ cursor: 'pointer' }}>
+        <div className="brand-badge" onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>
           <span className="brand-sparkle">✦</span>
           <span className="brand-name">SkillSync</span>
           <span className="brand-tag">Academia-Industry Collaboration Portal</span>
@@ -328,6 +463,14 @@ export default function SkillMappingPage() {
 
         {/* Core Navigation Mode Switcher */}
         <nav className="skill-nav-links">
+          <button
+            type="button"
+            className="nav-pill"
+            onClick={() => navigate('/')}
+          >
+            <span>🏠</span>
+            <span>Home</span>
+          </button>
           <button
             type="button"
             className={`nav-pill ${activeTab === 'builder' ? 'active' : ''}`}
@@ -353,8 +496,20 @@ export default function SkillMappingPage() {
             onClick={() => setActiveTab('internships')}
           >
             <span>💼</span>
-            <span>3. Matched Internships &amp; Drives</span>
+            <span>3. Matched Internships ({myApplications.length} Applied)</span>
           </button>
+          {currentUser?.role === 'institution_tpo' && (
+            <button type="button" className="nav-pill" onClick={() => navigate('/tpo')}>
+              <span>🏛️</span>
+              <span>TPO Portal</span>
+            </button>
+          )}
+          {currentUser?.role === 'industry_recruiter' && (
+            <button type="button" className="nav-pill" onClick={() => navigate('/recruiter')}>
+              <span>📊</span>
+              <span>Recruiter ATS</span>
+            </button>
+          )}
         </nav>
 
         <div className="topbar-actions">
@@ -570,13 +725,22 @@ export default function SkillMappingPage() {
                 <div className="builder-card-title-row">
                   <span className="card-badge-num">2</span>
                   <h3>My Technical Skills Inventory ({profile.skills.length})</h3>
-                  <button
-                    type="button"
-                    className="builder-action-btn"
-                    onClick={() => setShowAddSkillModal(true)}
-                  >
-                    + Add New Skill
-                  </button>
+                  <div className="builder-btn-group">
+                    <button
+                      type="button"
+                      className="builder-action-btn secondary-action-btn"
+                      onClick={() => setShowResumeModal(true)}
+                    >
+                      ⚡ Extract from Resume
+                    </button>
+                    <button
+                      type="button"
+                      className="builder-action-btn"
+                      onClick={() => setShowAddSkillModal(true)}
+                    >
+                      + Add New Skill
+                    </button>
+                  </div>
                 </div>
 
                 <p className="card-help-text">
@@ -764,8 +928,9 @@ export default function SkillMappingPage() {
                 <div className="stat-value-row">
                   <span className="stat-big-num">{profile.cgpa} CGPA</span>
                   <span className="stat-badge green">
-                    {auditResult.matchedOpportunities.filter((o) => Number(profile.cgpa) >= o.minCgpa).length}/
-                    {auditResult.matchedOpportunities.length} Cutoffs Met
+                    {verifiedByTpo
+                      ? '✓ Verified by TPO'
+                      : `${auditResult.matchedOpportunities.filter((o) => Number(profile.cgpa) >= o.minCgpa).length}/${auditResult.matchedOpportunities.length} Cutoffs Met`}
                   </span>
                 </div>
                 <span className="stat-note">Batch {profile.graduationYear} &bull; {profile.institutionName}</span>
@@ -874,6 +1039,47 @@ export default function SkillMappingPage() {
               </div>
             </div>
 
+            {/* Cross-Role Career Readiness Comparison */}
+            {auditResult.roleComparisons?.length > 0 && (
+              <div className="dashboard-panel role-comparison-card">
+                <div className="column-card-header">
+                  <div>
+                    <h2>📊 Multi-Track Industry Readiness Comparison</h2>
+                    <span className="sub-text">See how your current skills rank across all 4 career paths</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="builder-action-btn"
+                    onClick={() => window.print()}
+                  >
+                    🖨️ Print Readiness Report
+                  </button>
+                </div>
+                <div className="role-comparison-grid">
+                  {auditResult.roleComparisons.map((rc) => (
+                    <div
+                      key={rc.id}
+                      className={`role-compare-item ${rc.id === profile.targetRole ? 'active-track' : ''}`}
+                      onClick={() => handleUpdateField('targetRole', rc.id)}
+                      title="Click to switch target role benchmark"
+                    >
+                      <div className="role-compare-top">
+                        <strong>{rc.title}</strong>
+                        <span style={{ color: rc.badgeColor, fontWeight: 800 }}>{rc.matchScore}%</span>
+                      </div>
+                      <div className="stat-progress-bar">
+                        <div
+                          className="stat-progress-fill"
+                          style={{ width: `${rc.matchScore}%`, background: rc.badgeColor }}
+                        />
+                      </div>
+                      <span className="table-sub">{rc.domain} &bull; {rc.readinessLevel}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Learning Pathways to bridge gaps */}
             <div className="learning-recommendations-card">
               <h3>📚 Curated Learning Pathways &amp; Course Suggestions to Bridge Gaps</h3>
@@ -965,13 +1171,26 @@ export default function SkillMappingPage() {
 
                   <div className="opp-footer-actions">
                     <span className="opp-deadline">Deadline: {opp.deadline}</span>
-                    <button
-                      type="button"
-                      className="opp-apply-btn"
-                      onClick={() => showToast(`Application initiated for ${opp.title} at ${opp.company}! Institutional TPO notified.`, 'success')}
-                    >
-                      Apply via College TPO &rarr;
-                    </button>
+                    {(() => {
+                      const submitted = myApplications.find((a) => a.opportunityId === opp.id);
+                      if (submitted) {
+                        return (
+                          <span className={`table-status-pill status-${submitted.status.toLowerCase().replace(/\s+/g, '-')}`}>
+                            ✓ Applied &bull; {submitted.status}
+                          </span>
+                        );
+                      }
+                      return (
+                        <button
+                          type="button"
+                          className="opp-apply-btn"
+                          onClick={() => handleApplyToDrive(opp)}
+                          disabled={applyingOppId === opp.id}
+                        >
+                          {applyingOppId === opp.id ? 'Submitting...' : 'Apply via College TPO →'}
+                        </button>
+                      );
+                    })()}
                   </div>
                 </div>
               ))}
@@ -1168,6 +1387,36 @@ export default function SkillMappingPage() {
               <div className="modal-footer-actions">
                 <button type="button" className="modal-cancel-btn" onClick={() => setShowAddCertModal(false)}>Cancel</button>
                 <button type="submit" className="modal-submit-btn">Save Certification</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Resume Text Skill Extractor Modal */}
+      {showResumeModal && (
+        <div className="modal-backdrop" onClick={() => setShowResumeModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>⚡ Extract Skills from Resume / Bio</h3>
+              <button type="button" className="modal-close" onClick={() => setShowResumeModal(false)}>×</button>
+            </div>
+            <form onSubmit={handleExtractFromResume} className="modal-form">
+              <div className="form-group">
+                <label>Paste Resume Summary, Experience, or Tech Stack Text</label>
+                <textarea
+                  className="modal-input"
+                  rows={5}
+                  style={{ height: 'auto', padding: '10px 12px' }}
+                  placeholder="e.g. Built microservices with Node.js, Express, MongoDB, Docker, AWS, and React with TypeScript..."
+                  value={resumeText}
+                  onChange={(e) => setResumeText(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="modal-footer-actions">
+                <button type="button" className="modal-cancel-btn" onClick={() => setShowResumeModal(false)}>Cancel</button>
+                <button type="submit" className="modal-submit-btn">Scan &amp; Add Skills</button>
               </div>
             </form>
           </div>

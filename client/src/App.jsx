@@ -1,7 +1,10 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import HomePage from './pages/HomePage';
 import AuthPage from './pages/AuthPage';
 import SkillMappingPage from './pages/SkillMappingPage';
+import TpoDashboardPage from './pages/TpoDashboardPage';
+import RecruiterDashboardPage from './pages/RecruiterDashboardPage';
 
 function ToastBanner() {
   const { toast, dismissToast } = useAuth();
@@ -25,30 +28,27 @@ function ToastBanner() {
   );
 }
 
-function RootRedirect() {
-  const { isAuthenticated } = useAuth();
-  return <Navigate to={isAuthenticated ? '/skills' : '/login'} replace />;
-}
-
 export default function App() {
   return (
     <AuthProvider>
       <ToastBanner />
       <BrowserRouter>
         <Routes>
-          {/* Main Portal Application Route */}
+          {/* Public Landing / Home Page */}
+          <Route path="/" element={<HomePage />} />
+
+          {/* Role Workspaces */}
           <Route path="/skills" element={<SkillMappingPage />} />
+          <Route path="/tpo" element={<TpoDashboardPage />} />
+          <Route path="/recruiter" element={<RecruiterDashboardPage />} />
 
           {/* Core Auth & Session Routes */}
           <Route path="/login" element={<AuthPage initialMode="login" />} />
           <Route path="/register" element={<AuthPage initialMode="signup" />} />
           <Route path="/logout" element={<AuthPage initialMode="logout" />} />
 
-          {/* Root Redirect to /skills when logged in, or /login when logged out */}
-          <Route path="/" element={<RootRedirect />} />
-
-          {/* Catch-all fallback */}
-          <Route path="*" element={<RootRedirect />} />
+          {/* Catch-all fallback to Home Page */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

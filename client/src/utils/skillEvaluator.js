@@ -69,6 +69,33 @@ export function evaluateProfileLocally(profileData, benchmarks, opportunities) {
   });
 
   const matchScore = totalWeight > 0 ? Math.min(100, Math.round((earnedWeight / totalWeight) * 100)) : 0;
+
+  const roleComparisons = benchmarks
+    .map((b) => {
+      let bTotal = 0;
+      let bEarned = 0;
+      (b.requiredSkills || []).forEach((req) => {
+        const w = req.weight || 1;
+        bTotal += w;
+        const st = studentMap.get(normalizeSkillKey(req.id)) || studentMap.get(normalizeSkillKey(req.name));
+        if (st) {
+          const sScore = PROFICIENCY_SCORES[st.proficiency] || 2;
+          const rScore = PROFICIENCY_SCORES[req.minLevel] || 2;
+          bEarned += w * Math.min(1, sScore / rScore);
+        }
+      });
+      const score = bTotal > 0 ? Math.min(100, Math.round((bEarned / bTotal) * 100)) : 0;
+      return {
+        id: b.id,
+        title: b.title,
+        domain: b.domain,
+        matchScore: score,
+        readinessLevel: score >= 80 ? 'Industry Ready' : score >= 60 ? 'Competitive' : 'Developing',
+        badgeColor: score >= 80 ? '#10b981' : score >= 60 ? '#6366f1' : '#f59e0b'
+      };
+    })
+    .sort((a, b) => b.matchScore - a.matchScore);
+
   const matchedOpps = opportunities
     .map((opp) => {
       let earned = 0;
@@ -103,6 +130,7 @@ export function evaluateProfileLocally(profileData, benchmarks, opportunities) {
 
   return {
     completeness: Math.min(100, completeness),
+    roleComparisons,
     skillAnalysis: {
       matchScore,
       readinessLevel:

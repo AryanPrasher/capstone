@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { seedDefaultCollections } from './seedDatabase.js';
 
 // Track connection state
 let isConnected = false;
@@ -87,6 +88,9 @@ export async function connectDatabase() {
     const dbName = conn.connection.name || options.dbName || 'default';
     const host = conn.connection.host || 'remote';
     console.log(`✅ MongoDB connected successfully to database "${dbName}" on host "${host}".`);
+
+    // Seed baseline Benchmark & Opportunity collections if empty
+    await seedDefaultCollections();
 
     // Attach lifecycle event listeners once
     mongoose.connection.on('error', (err) => {

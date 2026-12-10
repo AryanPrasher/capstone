@@ -127,14 +127,28 @@ export default function LogoutCard({ onNavigateLogin, onNavigateRegister }) {
           Ready to step away? Your preferences and saved settings are stored securely.
         </p>
 
-        {/* Action 1: Open Phase 2 Skill Mapping Engine */}
+        {/* Action 1: Open Role Workspace */}
         <button
           type="button"
           className="pill-submit-btn skill-engine-cta-btn"
-          onClick={() => navigate('/skills')}
+          onClick={() =>
+            navigate(
+              activeUser.role === 'institution_tpo'
+                ? '/tpo'
+                : activeUser.role === 'industry_recruiter'
+                ? '/recruiter'
+                : '/skills'
+            )
+          }
           style={{ marginBottom: '12px' }}
         >
-          <span>🎯 Launch Skill Mapping Engine &rarr;</span>
+          <span>
+            {activeUser.role === 'institution_tpo'
+              ? '🏛️ Launch TPO Portal →'
+              : activeUser.role === 'industry_recruiter'
+              ? '💼 Launch Recruiter ATS →'
+              : '🎯 Launch Skill Mapping Engine →'}
+          </span>
         </button>
 
         {/* Action 2: Sign Out */}

@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import authRoutes from './routes/authRoutes.js';
 import skillRoutes from './routes/skillRoutes.js';
+import portalRoutes from './routes/portalRoutes.js';
 import { isDatabaseConnected } from './config/database.js';
 
 const app = express();
@@ -39,7 +40,8 @@ app.get('/', (_req, res) => {
       health: '/api/health',
       taxonomy: '/api/skills/taxonomy',
       benchmarks: '/api/skills/benchmarks',
-      opportunities: '/api/skills/opportunities'
+      opportunities: '/api/skills/opportunities',
+      portalStats: '/api/portal/stats'
     }
   });
 });
@@ -58,6 +60,9 @@ app.use('/api/auth', authRoutes);
 
 // Skill-mapping, taxonomy, and benchmark routes
 app.use('/api/skills', skillRoutes);
+
+// Multi-stakeholder applications, TPO, and recruiter portal routes
+app.use('/api/portal', portalRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: 'Route not found' }));
 
