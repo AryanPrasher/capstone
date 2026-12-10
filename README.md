@@ -88,3 +88,45 @@ All seeded demo accounts use password **`Password@123`**:
 - **College / TPO:** `tpo_apex` (`tpo@apex.edu`) &rarr; `/tpo`
 - **Industry Recruiter:** `recruiter_razorpay` (`talent@razorpay-demo.com`) &rarr; `/recruiter`
 
+
+---
+
+## Complete Feature Catalog (Viva Presentation Guide)
+
+### 1. Landing & Navigation Experience (`/`)
+- **Desktop Home Page:** Dedicated widescreen (`1360px`) portal landing page presenting the Academia-Industry mission aligned with **UN SDGs 4, 8, and 17**.
+- **Interactive Proficiency Engine Preview:** Visitors can switch across all 4 industry role benchmarks (`Full Stack MERN`, `AI/ML`, `Cloud & DevOps`, `Backend`) and toggle proficiency levels (`Beg / Int / Adv / Exp`) to watch compatibility percentages, matched skills, and critical gaps compute dynamically in real time (or view their live MongoDB profile when signed in).
+- **Live MongoDB Telemetry Strip:** Displays real-time counts queried from `/api/portal/stats` across `users`, `benchmarks`, `opportunities`, `applications`, and `34+` standardized skills.
+
+### 2. Multi-Role Authentication & Onboarding (`/login`, `/register`, `/logout`)
+- **Three Stakeholder Roles:** Supports **Student**, **College / TPO**, and **Industry Recruiter** with role-specific institutional/corporate affiliation fields.
+- **Compact 2-Column Desktop Signup:** Responsive two-column layout fitting cleanly on desktop screens without excessive scrolling.
+- **Role-Filtered Demo Credentials & 1-Click Quick Sign In:** Selecting any role pill on `/register` displays that role's exact seeded credentials directly below the form for fast live demos.
+- **Security & Persistence:** Passwords hashed with `bcryptjs` (10 salt rounds), stateless 7-day JWT Bearer authentication, Role-Based Access Control (`authorizeRoles`), and zero deceptive local fallback on registration/login.
+
+### 3. Dynamic Proficiency-Driven Student Workspace (`/skills`)
+- **Tab 1 — Profile Builder & Resume Skill Extractor:**
+  - Manage academic credentials (CGPA, degree, graduation batch, institution), social/GitHub links, projects, and certifications persisted via `PUT /api/skills/my-profile`.
+  - **Resume Text Auto-Extractor:** Paste plain resume or project text to automatically scan and import matching competencies from the 34-skill taxonomy.
+  - **Proficiency-Weighted Completeness:** Calculates completeness (`0–100%`) dynamically from both skill count and proficiency depth (`Beginner` to `Expert`).
+- **Tab 2 — Weighted Diagnostic Engine & Multi-Track Comparator:**
+  - **Real-Time Live Recalculation:** Updating any skill proficiency (`Beg / Int / Adv / Exp`), adding/removing skills, or switching target roles immediately updates the Hero Score Ring, Readiness Band, and Gap Matrix.
+  - **Mathematical Scoring:** Uses normalized taxonomy matching (`id` + `name`) weighted by industry demand (`w = 1..3`) and proficiency fulfillment ratio (`PR_j = min(1, student / required)`).
+  - **Exact Weight-Based Suggestions:** Reports exact `%` score gains for missing mandatory skills and for upskilling existing competencies, paired with curated course pathways.
+  - **4-Track Readiness Comparator & Printable Report:** Compares student alignment across all 4 industry roles simultaneously and exports a print/PDF-ready report (`window.print()`).
+- **Tab 3 — Matched Campus Drives & Persistent Applications:**
+  - Dynamically scores every internship/placement drive using **proficiency multipliers** (`Beginner: 0.45x`, `Intermediate: 0.78x`, `Advanced: 0.95x`, `Expert: 1.0x`), CGPA cutoffs, and graduation batch eligibility.
+  - **1-Click MongoDB Application:** Clicking **Apply via College TPO** creates a persistent document in MongoDB `applications` (preventing duplicates) and tracks live recruiter status badges (`Applied`, `Shortlisted`, `Interview Scheduled`, `Offered`, `Rejected`).
+
+### 4. College / TPO Governance Portal (`/tpo`)
+- **Cohort Analytics Dashboard:** Live MongoDB aggregation showing total students, TPO-verified count, cohort average CGPA, average benchmark score, and total applications.
+- **Batch Skill Deficiency Radar:** Identifies which competencies the largest share of students are missing so departments can update curricula.
+- **Digital Student Verification:** 1-click **Verify ✓ / Revoke** action (`PATCH /api/portal/tpo/verify/:studentId`) persisting `verifiedByTpo` in MongoDB and reflecting as a verified badge in the student's portal.
+
+### 5. Industry Recruiter ATS & Drive Publisher (`/recruiter`)
+- **Live Campus Drive Creator:** Recruiters and TPOs can publish new internships and campus placement drives (`POST /api/portal/recruiter/opportunities`) directly into MongoDB `opportunities`, immediately visible on `/` and `/skills`.
+- **Ranked Applicant Pipeline (ATS):** Lists all student applications sorted by mathematical `matchScore` with CGPA eligibility status and live hiring-stage updates (`PATCH /api/portal/recruiter/applications/:id`).
+
+### 6. Production Engineering, Architecture & Deployment
+- **Typography & Desktop Ergonomics:** Styled with **`Space Grotesk`** + **`Plus Jakarta Sans`** (`400–800`), tabular numeric alignment, `1360px` desktop containers, and `position: fixed` ambient backdrops eliminating footer whitespace.
+- **Cloud Stack:** **Vercel** (`client/`) &rarr; **Render** (`server/`) &rarr; **MongoDB Atlas** (`skillsync` database with `users`, `benchmarks`, `opportunities`, and `applications` collections), configured with 15s Atlas cold-start timeout, automatic startup retry, and multi-origin CORS support.
