@@ -5,7 +5,7 @@
 **Nature of Work:** Full-Stack Web Application & Competency Intelligence System  
 **Lead Developer:** Aryan Prasher  
 **Target SDGs:** Quality Education (SDG 4), Decent Work and Economic Growth (SDG 8), Partnerships for the Goals (SDG 17)  
-**Current Status:** All Phases Operational (Authentication, Skill Mapping Engine, Internship Pipeline & MongoDB Atlas Architecture)
+**Current Status:** Phases 1–4 Operational (Desktop Home Page, Multi-Role Auth, Weighted Skill Engine, Resume Extractor, 4-Collection MongoDB Atlas Architecture, TPO Governance Portal, & Recruiter ATS)
 
 ---
 
@@ -21,9 +21,9 @@ This disconnection causes:
 
 ### 1.2 The Proposed Solution: SkillSync Portal
 **SkillSync** is a unified collaboration portal that establishes a structured bridge between students, academic institutions, and industry recruiters:
-- **For Students:** Provides an objective, real-time assessment of how well their skills match actual industry role requirements, pinpointing exact gaps, curated learning paths, and matched corporate drives.
-- **For Academia (TPOs):** Offers visibility into student readiness, campus placement pipelines, and cohort skill deficiencies.
-- **For Industry Partners:** Enables companies to define role benchmarks, publish internship drives, and identify pre-screened talent filtered by compatibility scores.
+- **For Students:** Provides an objective, real-time assessment of how well their skills match actual industry role requirements, pinpointing exact gaps, curated learning paths, resume skill extraction, cross-role readiness comparison, and persistent campus drive applications.
+- **For Academia (TPOs):** Offers a live governance dashboard (`/tpo`) tracking cohort CGPA/readiness averages, batch-wide skill gap radar, digital student credential verification (`verifiedByTpo`), and campus applications.
+- **For Industry Partners:** Provides a dedicated Recruiter ATS (`/recruiter`) to publish new campus drives directly into MongoDB, inspect pre-screened student applicants ranked by match score, and update hiring pipeline stages.
 
 ---
 
@@ -32,46 +32,45 @@ This disconnection causes:
 ```
 +-----------------------------------------------------------------------------------+
 |                                 CLIENT (React 19 + Vite 6)                        |
-|  - Multi-Role Auth UI (Student / TPO / Recruiter)                                 |
-|  - Profile Builder (Academics, CGPA, Verified Skills, Projects, Certifications)   |
-|  - Skill Mapping Engine & Live Circular Progress Gauge                            |
-|  - Interactive Competency Matrix & Gap Visualizer (Matched vs. Detected Gaps)     |
-|  - Active Campus Internship & Placement Drive Portal                              |
-|  - Modular Fallback Data & Diagnostic Evaluator Utilities                         |
+|  - Desktop Home Page (/) with Live Telemetry, Role Tracks & Open Campus Drives    |
+|  - Compact 2-Column Multi-Role Auth UI (/login, /register, /logout)               |
+|  - Student Skill Engine (/skills): Profile Builder, Resume Extractor, Matrix,     |
+|    4-Track Comparator, Printable Report & Persistent Drive Applications           |
+|  - College TPO Portal (/tpo): Cohort Analytics, Gap Radar & Credential Verify     |
+|  - Industry Recruiter ATS (/recruiter): Drive Publisher & Applicant Pipeline      |
 +------------------------------------------+----------------------------------------+
                                            | HTTP / REST (JSON) + JWT Bearer Auth
                                            v
 +-----------------------------------------------------------------------------------+
 |                             SERVER (Express.js + Node.js)                         |
-|  - Routes: /api/auth, /api/skills, Root API Health & Discovery                    |
-|  - Controllers: AuthController (MongoDB Native), SkillController                  |
+|  - Routes: /api/auth, /api/skills, /api/portal, Root API Health & Discovery       |
+|  - Controllers: AuthController, SkillController, PortalController                 |
 |  - Middleware: JWT Token Authenticator, Role-Based Access Controller (RBAC)       |
-|  - Computation Engine: Weighted Skill Match & Gap Detection Algorithm             |
-|  - Lifecycle: Connection Validation, Pooling, & Graceful Shutdown (SIGINT/SIGTERM)|
+|  - Computation Engine: Weighted Skill Match, Cross-Role & Drive Audit Engine      |
+|  - Lifecycle: URI Validation, 15s Atlas Timeout, Auto-Retry & Graceful Shutdown   |
 +------------------------------------------+----------------------------------------+
-                                           | Mongoose ODM (Connection URI)
+                                           | Mongoose ODM (Connection URI + Seeder)
                                            v
 +-----------------------------------------------------------------------------------+
 |                          DATABASE (MongoDB Atlas / Local)                         |
-|  - Database: "skillsync" (Dedicated, Isolated from other PC projects)             |
-|  - Collections: Users (Multi-Role Profiles), Skills Taxonomy, Role Benchmarks     |
-|  - Connection Options: MaxPoolSize (10), MinPoolSize (2), Timeout (5000ms)        |
+|  - Database: "skillsync" (4 Interconnected Collections)                           |
+|  - Collections: users | benchmarks | opportunities | applications                 |
+|  - Connection Options: MaxPoolSize (10), MinPoolSize (2), Timeout (15000ms)       |
 +-----------------------------------------------------------------------------------+
 ```
 
 ### 2.1 Technology Stack Details
 - **Frontend:**
-  - **React 19 & React Router v7:** Modern component architecture, declarative client-side routing, and hooks-driven reactive state.
-  - **Vite 6:** Ultra-fast bundling, Hot Module Replacement (HMR), and API proxying (`/api` -> `http://localhost:5000`).
-  - **Custom Vanilla CSS (No External Bloat):** Handcrafted design tokens, fluid gradients, liquid SVG waves, and micro-animations matching corporate design standards.
+  - **React 19 & React Router v7:** Multi-page workspace routing (`/`, `/skills`, `/tpo`, `/recruiter`, `/login`, `/register`, `/logout`).
+  - **Vite 6:** Ultra-fast bundling, HMR, `/api` dev proxy, and `VITE_API_URL` production normalization via [api.js](file:///d:/Capstone/client/src/utils/api.js).
+  - **Custom Desktop-First CSS:** Wide `1360px` container ergonomics, glassmorphic cards, fixed ambient blobs preventing bottom whitespace, and print-friendly layout.
 - **Backend:**
-  - **Node.js & Express.js:** Fast, asynchronous REST API architecture with clean root discovery endpoint.
-  - **Bcrypt.js & JSON Web Tokens (JWT):** Cryptographically salted password hashing (10 rounds) and stateless 7-day bearer token authentication.
-  - **Role-Based Access Control (RBAC):** Guarded endpoints enforcing authorization per role (`student`, `institution_tpo`, `industry_recruiter`).
+  - **Node.js & Express.js:** REST API with Vercel/Render CORS origin handling, health telemetry, and discovery endpoints.
+  - **Bcrypt.js & JSON Web Tokens (JWT):** 10-round salted password hashing and stateless 7-day bearer tokens.
+  - **Role-Based Access Control (RBAC):** Endpoint guards enforcing `student`, `institution_tpo`, `industry_recruiter`, and `admin` permissions.
 - **Database & Resilience:**
-  - **MongoDB & Mongoose ODM:** Document schemas with automatic timestamps, uniqueness validation, and indexing.
-  - **Standardized Connection Link (URI):** Multi-environment URI configuration with placeholder validation and connection pooling.
-  - **Graceful Lifecycle Management:** Automatic shutdown handlers on `SIGINT` / `SIGTERM` and `EADDRINUSE` port conflict protection.
+  - **MongoDB & Mongoose ODM:** Four interconnected collections (`users`, `benchmarks`, `opportunities`, `applications`) with automatic baseline seeding in [seedDatabase.js](file:///d:/Capstone/server/src/config/seedDatabase.js).
+  - **Connection Resilience:** URI placeholder validation, 15s `serverSelectionTimeoutMS`, automatic 10s startup retry, and clean `SIGINT`/`SIGTERM` teardown.
 
 ### 2.2 Monorepo Dependency Catalog & Package Specification
 
@@ -86,7 +85,7 @@ This disconnection causes:
 | `mongoose` | `server` | `^8.10.1` | Object Data Modeling (ODM), schema validation, and Atlas connection pooling. |
 | `jsonwebtoken` | `server` | `^9.0.3` | Cryptographic JWT token generation and verification. |
 | `bcryptjs` | `server` | `^3.0.3` | 10-round salted password hashing and timing-safe comparison. |
-| `cors` | `server` | `^2.8.5` | Cross-Origin Resource Sharing handling for dev & prod clients. |
+| `cors` | `server` | `^2.8.5` | Cross-Origin Resource Sharing handling for local, Render, and Vercel origins. |
 | `dotenv` | `server` | `^16.4.7` | Environment variable parsing from `.env` files. |
 | `nodemon` | `server` (dev) | `^3.1.9` | Auto-restarting development watcher for Node.js backend. |
 | `concurrently` | Root (dev) | `^9.1.2` | Unified terminal script running client and server simultaneously. |
@@ -136,15 +135,10 @@ $$\text{Readiness Band} = \begin{cases}
 \text{Early Skill Stage} & M < 40\%
 \end{cases}$$
 
----
-
 ### 3.2 Mathematical Formulation: Profile Completeness Index ($C$)
-
-To incentivize students to maintain comprehensive professional profiles, the system calculates a holistic **Profile Completeness Index ($C \in [0, 100]$)**:
 
 $$C = \min\left(100, \; \sum_{k=1}^6 c_k\right)$$
 
-Where each component score $c_k$ is evaluated as follows:
 1. **Full Name Entry ($c_1$):** $+15\%$ if $\text{trim}(\text{name}) \neq \emptyset$, else $0\%$.
 2. **Academic Affiliation ($c_2$):** $+20\%$ if $\text{trim}(\text{institutionName}) \neq \emptyset \land \text{trim}(\text{degree}) \neq \emptyset$, else $0\%$.
 3. **Academic Standing ($c_3$):** $+15\%$ if $\text{CGPA} > 0.0$, else $0\%$.
@@ -152,164 +146,97 @@ Where each component score $c_k$ is evaluated as follows:
 5. **Project Portfolio ($c_5$):** $+15\%$ if $|\text{projects}| \ge 1$, else $0\%$.
 6. **External Certifications ($c_6$):** $+10\%$ if $|\text{certifications}| \ge 1$, else $0\%$.
 
----
-
 ### 3.3 Mathematical Formulation: Campus Drive Compatibility ($O_k$)
 
-For any active corporate drive $k$ requiring skills $Req_k$ and preferring skills $Pref_k$:
 $$\text{Earned Points} = \sum_{r \in Req_k} 1.5 \cdot \mathbf{1}_{S}(r) + \sum_{p \in Pref_k} 0.8 \cdot \mathbf{1}_{S}(p)$$
 $$\text{Max Points} = (|Req_k| \times 1.5) + (|Pref_k| \times 0.8)$$
 $$\text{Opportunity Match } (O_k) = \min\left(100, \; \text{round}\left( \frac{\text{Earned Points}}{\text{Max Points}} \times 100 \right)\right)$$
-
-#### Academic Eligibility Filter:
 $$\text{IsEligible}_k = (\text{CGPA}_{\text{student}} \ge \text{CGPA}_{\text{cutoff}, k}) \land (\text{Batch}_{\text{student}} \in \text{Batches}_k)$$
 
 ---
 
 ## 4. Multi-Stakeholder Role Workflows
 
-| Stakeholder Role | Key Capabilities & Features |
-| :--- | :--- |
-| **🎓 Student / Scholar** | • Custom registration with degree, branch, and college name<br>• Self-rate and manage verified skills across 6 technical categories<br>• Document portfolio projects with tech stacks and GitHub repository links<br>• Switch target benchmark roles to view real-time compatibility scores<br>• Inspect critical vs. recommended skill gaps<br>• Access targeted learning pathways (Coursera, DeepLearning.AI, LeetCode, etc.)<br>• Apply directly to matched campus recruitment drives filtered by CGPA cutoff |
-| **🏛️ College / TPO** | • Institutional registration with college name and Placement Cell department<br>• Verification of student credentials, graduation batch, and CGPA thresholds<br>• Cohort-wide skill gap diagnostic feedback to align curriculum with industry hiring trends |
-| **💼 Industry Recruiter** | • Corporate registration with company name and recruiting domain<br>• Define role competency requirements and minimum academic thresholds<br>• Receive pre-screened student candidates ranked by mathematical compatibility |
+| Stakeholder Role | Route | Key Capabilities & MongoDB Operations |
+| :--- | :--- | :--- |
+| **🎓 Student / Scholar** | `/skills` | • Register/edit degree, CGPA, batch, bio, projects & certifications (`users`)<br>• Auto-extract skills from pasted resume text & self-rate proficiency<br>• Compare readiness simultaneously across all 4 benchmarks & print report<br>• Submit persistent drive applications & track recruiter status (`applications`) |
+| **🏛️ College / TPO** | `/tpo` | • View live cohort metrics: registered students, verified count, avg CGPA, avg match<br>• Inspect Top Cohort Skill Deficiencies radar for curriculum updates<br>• Toggle digital credential verification (`verifiedByTpo`) on student records (`users`)<br>• Monitor campus placement applications (`applications`) |
+| **💼 Industry Recruiter** | `/recruiter` | • Publish custom campus drives directly into MongoDB (`opportunities`)<br>• Inspect applicants automatically sorted by `matchScore` desc (`applications`)<br>• Advance candidate hiring stages (*Applied -> Shortlisted -> Interview Scheduled -> Offered / Rejected*) |
 
 ---
 
 ## 5. Comprehensive Activity & Development Log
 
-Below is the chronological record of engineering activities and milestones completed across the project:
-
 ### Activity 1: Title & Scope Formulation
-- Formalized project title: *"Portal for Academia-Industry Collaboration for Skill Mapping, Internships and Placement"*.
-- Identified core UN Sustainable Development Goals: SDG 4 (Quality Education), SDG 8 (Decent Work), SDG 17 (Partnerships).
-- Transitioned architecture away from generic assessment templates toward a dedicated Academia-Industry portal.
+- Formalized title: *"Portal for Academia-Industry Collaboration for Skill Mapping, Internships and Placement"* aligned with UN SDGs 4, 8, and 17.
 
 ### Activity 2: Multi-Role Authentication Architecture (Phase 1)
-- Implemented segmented interactive role selector in [RegisterCard.jsx](file:///d:/Capstone/client/src/components/RegisterCard.jsx) supporting Students, TPOs, and Recruiters.
-- Developed dynamic registration fields adapting to role requirements (Institutional affiliation, placement cell, corporate domain).
-- Implemented stateless 7-day JWT authentication with Bcrypt password hashing (10 salt rounds) in [User.js](file:///d:/Capstone/server/src/models/User.js).
-- Built [LogoutCard.jsx](file:///d:/Capstone/client/src/components/LogoutCard.jsx) with real-time session duration counter, avatar badge ring, and direct entry into Phase 2.
+- Implemented segmented role selector in [RegisterCard.jsx](file:///d:/Capstone/client/src/components/RegisterCard.jsx) supporting Students, TPOs, and Recruiters with 7-day JWT & 10-round Bcrypt hashing in [User.js](file:///d:/Capstone/server/src/models/User.js).
 
 ### Activity 3: Skill Mapping, Profile Builder & Diagnostic Gap Engine (Phase 2)
-- Built 3-tab unified user journey in [SkillMappingPage.jsx](file:///d:/Capstone/client/src/pages/SkillMappingPage.jsx):
-  1. **Make My Profile:** Interactive builder for student academic credentials, CGPA, graduation batch, bio, portfolio projects, and verified certifications.
-  2. **Checked & System Suggestions:** Live circular ring gauge calculating $M\%$, side-by-side Matched Competencies vs. Detected Gaps matrix, and curated learning pathway recommendations.
-  3. **Matched Internships & Placement Drives:** Live company drives with eligibility tagging (CGPA requirements, batch years, stipend/CTC packages).
-- Established 34-skill taxonomy across 6 industry sectors and 4 comprehensive industry benchmarks (Full Stack MERN, AI/ML Engineer, Cloud & DevOps, Backend Systems Engineer).
+- Built 3-tab unified workflow in [SkillMappingPage.jsx](file:///d:/Capstone/client/src/pages/SkillMappingPage.jsx) backed by a 34-skill taxonomy and 4 benchmark roles.
 
 ### Activity 4: Dead Code Elimination & Modularity Optimization
-- **CSS Dead Code Elimination:** Audited and removed 38 dead CSS selector blocks (~317 lines) from [index.css](file:///d:/Capstone/client/src/index.css), reducing the production stylesheet bundle from 37.40 kB to 33.05 kB (~12% lighter).
-- **Component Modularization:** Extracted static fallback benchmarks and opportunities into a dedicated [fallbackData.js](file:///d:/Capstone/client/src/data/fallbackData.js) module, and extracted local evaluation logic into [skillEvaluator.js](file:///d:/Capstone/client/src/utils/skillEvaluator.js), reducing `SkillMappingPage.jsx` by over 280 lines.
-- **AST Binding Cleanups:** Removed unreferenced bindings (`token`, `oppTotal`, `registeredCount`).
-- **Template Copy Cleanup:** Replaced outdated nature template copy in [TermsModal.jsx](file:///d:/Capstone/client/src/components/TermsModal.jsx) with authentic Academia-Industry Collaboration guidelines.
-- **Net Code Reduction:** Purged over 600 lines of dead, redundant, or bloated code.
+- Purged 38 dead CSS selector blocks from [index.css](file:///d:/Capstone/client/src/index.css), extracted [fallbackData.js](file:///d:/Capstone/client/src/data/fallbackData.js) and [skillEvaluator.js](file:///d:/Capstone/client/src/utils/skillEvaluator.js), and cleaned unused bindings/template copy.
 
-### Activity 5: MongoDB Connection Standardization & MongoDB Compass Integration
-- **Connection URI Link Implementation:** Standardized backend database connection onto a single reusable module in [database.js](file:///d:/Capstone/server/src/config/database.js).
-- **Strict URI Validation:** Added `validateMongoUri()` checking protocol (`mongodb://` or `mongodb+srv://`) and catching unconfigured placeholder tokens (`USERNAME:PASSWORD` or `<password>`).
-- **Connection Pooling & Lifecycle:** Configured `maxPoolSize (10)`, `minPoolSize (2)`, `serverSelectionTimeoutMS (5000ms)`, runtime connection event listeners, and clean shutdown hooks (`closeDatabase()`).
-- **MongoDB Atlas & Compass Configuration:** Configured dedicated, isolated database **`skillsync`** on cloud Atlas cluster without interfering with existing databases on the machine. Mapped connection URI to MongoDB Compass for real-time document inspection under `skillsync -> users`.
-- **Controller Consolidation:** Removed 108 lines of obsolete in-memory user map fallback code in [authController.js](file:///d:/Capstone/server/src/controllers/authController.js), consolidating authentication directly onto Mongoose.
-- **Environment Documentation:** Created both [server/.env.example](file:///d:/Capstone/server/.env.example) and root [.env.example](file:///d:/Capstone/.env.example) documenting `MONGODB_URI`, `PORT`, and `JWT_SECRET`.
+### Activity 5: MongoDB Connection Standardization & Compass Integration
+- Built [database.js](file:///d:/Capstone/server/src/config/database.js) with `validateMongoUri()`, `maxPoolSize: 10`, `minPoolSize: 2`, `serverSelectionTimeoutMS: 15000`, runtime event listeners, graceful teardown, and dedicated `skillsync` Atlas database.
 
-### Activity 6: API Discovery Endpoint & Port Collision Protection
-- **Root API Discovery Handler:** Replaced unhandled 404 responses at `http://localhost:5000/` with an informative JSON discovery payload in [app.js](file:///d:/Capstone/server/src/app.js), providing service health status, active environment info, and clickable endpoint documentation (`/api/auth`, `/api/skills`, `/api/health`).
-- **Port Conflict Handling (`EADDRINUSE`):** Added automated error detection in [server.js](file:///d:/Capstone/server/src/server.js) that identifies when port 5000 is occupied by an orphaned nodemon process and outputs actionable troubleshooting guidance rather than crashing abruptly.
-- **Multi-Level Environment Variable Resolution:** Configured backend loader in [server.js](file:///d:/Capstone/server/src/server.js) to resolve environment variables whether the process is launched from `server/` or project root `d:\Capstone`.
+### Activity 6: Deployment Fixes, API Discovery & CORS Hardening
+- Removed silent `localStorage` auth fallback in [AuthContext.jsx](file:///d:/Capstone/client/src/context/AuthContext.jsx), added `server/package.json` `build` script for Render, added [api.js](file:///d:/Capstone/client/src/utils/api.js) `VITE_API_URL` normalization for Vercel, and enabled `https://*.vercel.app` + `CLIENT_URL` CORS rules in [app.js](file:///d:/Capstone/server/src/app.js).
 
-### Activity 7: Production Build Verification & Clean Architecture Audit
-- **Vite Production Bundling:** Executed `npm run build --workspace client` confirming error-free compilation (built in 925ms, 50 modules transformed, 33 kB CSS bundle).
-- **Node.js Abstract Syntax Verification:** Executed `node --check` across all server modules ([app.js](file:///d:/Capstone/server/src/app.js), [server.js](file:///d:/Capstone/server/src/server.js), [database.js](file:///d:/Capstone/server/src/config/database.js), [authController.js](file:///d:/Capstone/server/src/controllers/authController.js), [skillController.js](file:///d:/Capstone/server/src/controllers/skillController.js)) with 0 syntax errors.
-- **AST Unreferenced Binding Scan:** Conducted an AST audit verifying 0 unintended dead bindings or abandoned scope variables.
+### Activity 7: Skill Matching Parity & Persistence Hardening
+- Added canonical `id` to `User.skills` subdocuments, dual-key normalized matching across [skillController.js](file:///d:/Capstone/server/src/controllers/skillController.js) and [skillEvaluator.js](file:///d:/Capstone/client/src/utils/skillEvaluator.js), and global `<ToastBanner />` rendering in [App.jsx](file:///d:/Capstone/client/src/App.jsx).
 
-### Activity 8: Multi-Collection MongoDB Expansion, Desktop Home Page & Role Workspaces (Phases 3 & 4)
-- **4-Collection MongoDB Architecture:** Expanded Atlas `skillsync` database from 1 table (`users`) to 4 interconnected collections: [User.js](file:///d:/Capstone/server/src/models/User.js) (`users`), [Benchmark.js](file:///d:/Capstone/server/src/models/Benchmark.js) (`benchmarks`), [Opportunity.js](file:///d:/Capstone/server/src/models/Opportunity.js) (`opportunities`), and [Application.js](file:///d:/Capstone/server/src/models/Application.js) (`applications`), with automatic startup seeding in [seedDatabase.js](file:///d:/Capstone/server/src/config/seedDatabase.js).
-- **Dedicated Landing / Home Page (`/`):** Built [HomePage.jsx](file:///d:/Capstone/client/src/pages/HomePage.jsx) with wide desktop proportions (`1360px` max-width), live MongoDB telemetry counts (`/api/portal/stats`), stakeholder pillars, industry benchmarks, and campus drive previews.
-- **Desktop Layout, Compact Signup & Footer Spacing Fix:** Expanded [RegisterCard.jsx](file:///d:/Capstone/client/src/components/RegisterCard.jsx) into a 2-column compact desktop card fitting cleanly without scrolling, and converted `.ambient-blob` / `.ambient-grid-overlay` in [index.css](file:///d:/Capstone/client/src/index.css) to `position: fixed` to eliminate empty scroll space below `.portal-footer`.
-- **College TPO & Recruiter ATS Dashboards:** Implemented [portalController.js](file:///d:/Capstone/server/src/controllers/portalController.js), [portalRoutes.js](file:///d:/Capstone/server/src/routes/portalRoutes.js), [TpoDashboardPage.jsx](file:///d:/Capstone/client/src/pages/TpoDashboardPage.jsx) (cohort analytics, batch skill-gap radar, student verification toggle), and [RecruiterDashboardPage.jsx](file:///d:/Capstone/client/src/pages/RecruiterDashboardPage.jsx) (publish new drives, manage ranked applicant statuses).
-- **Enhanced Student Capabilities:** Added Resume Text Skill Auto-Extractor, 4-Track Readiness Comparator bars, printable readiness reports, and persistent MongoDB drive applications in [SkillMappingPage.jsx](file:///d:/Capstone/client/src/pages/SkillMappingPage.jsx).
+### Activity 8: 4-Collection MongoDB Expansion, Desktop Home Page & Role Workspaces (Phases 3 & 4)
+- **4-Collection MongoDB Architecture:** Added [Benchmark.js](file:///d:/Capstone/server/src/models/Benchmark.js), [Opportunity.js](file:///d:/Capstone/server/src/models/Opportunity.js), [Application.js](file:///d:/Capstone/server/src/models/Application.js), and automatic seeding in [seedDatabase.js](file:///d:/Capstone/server/src/config/seedDatabase.js).
+- **Dedicated Desktop Home Page (`/`):** Built [HomePage.jsx](file:///d:/Capstone/client/src/pages/HomePage.jsx) (`1360px` desktop grid) with live `/api/portal/stats` telemetry, stakeholder pillars, benchmarks, and open drives.
+- **Compact 2-Column Registration & Footer Fix:** Converted [RegisterCard.jsx](file:///d:/Capstone/client/src/components/RegisterCard.jsx) into a compact `680px` 2-column desktop card and made ambient blobs `position: fixed` in [index.css](file:///d:/Capstone/client/src/index.css) to eliminate extra scroll whitespace below `.portal-footer`.
+- **TPO & Recruiter Portals + Student Enhancements:** Built [portalController.js](file:///d:/Capstone/server/src/controllers/portalController.js), [portalRoutes.js](file:///d:/Capstone/server/src/routes/portalRoutes.js), [TpoDashboardPage.jsx](file:///d:/Capstone/client/src/pages/TpoDashboardPage.jsx), and [RecruiterDashboardPage.jsx](file:///d:/Capstone/client/src/pages/RecruiterDashboardPage.jsx), plus Resume Text Skill Auto-Extractor, 4-Track Comparator, printable report, and real MongoDB drive applications.
 
 ---
 
-## 6. How to Run, Demonstrate, and Present This Project
+## 6. How to Run, Deploy & Present This Project
 
-### 6.1 Running the Project Locally
-
+### 6.1 Running Locally
 ```powershell
-# In the project root (d:\Capstone):
-# Run both Frontend (Port 5173) and Backend (Port 5000) simultaneously:
+# From d:\Capstone:
 npm run dev
 ```
+- **Home Page:** [http://localhost:5173/](http://localhost:5173/)
+- **Backend API Discovery & Health:** [http://localhost:5000/](http://localhost:5000/) | [http://localhost:5000/api/health](http://localhost:5000/api/health)
 
-- **Frontend Application:** [http://localhost:5173/](http://localhost:5173/)
-- **Backend API Discovery:** [http://localhost:5000/](http://localhost:5000/)
-- **Backend Health Check:** [http://localhost:5000/api/health](http://localhost:5000/api/health)
+### 6.2 Live Production Deployment (Render + Vercel + MongoDB Atlas)
+- **MongoDB Atlas:** Allow Network Access `0.0.0.0/0` so Render can connect to `skillsync`.
+- **Render Web Service (`server/`):** Build `npm install` (or `npm install && npm run build`), Start `npm start`, Health `/api/health`, Env vars: `NODE_ENV=production`, `PORT=10000`, `MONGODB_URI`, `MONGODB_TIMEOUT_MS=15000`, `JWT_SECRET`, `CLIENT_URL=<Vercel URL>`.
+- **Vercel Frontend (`client/`):** Preset `Vite`, Output `dist`, Env var `VITE_API_URL=<Render URL>`.
 
-### 6.2 Step-by-Step Live Demo Presentation Script
-
-When presenting to evaluators, professors, or an examination committee, follow this seamless script:
-
-1. **Step 1: Introduction (The Problem Statement)**
-   > *"Good morning/afternoon. Today I am presenting our Capstone Project: **Portal for Academia-Industry Collaboration for Skill Mapping, Internships and Placement**. The central challenge we are solving is the fragmented engagement between colleges and companies, which causes a major mismatch between student skillsets and real-world hiring criteria."*
-
-2. **Step 2: Show the Portal Authentication & Multi-Role Architecture**
-   - Open `http://localhost:5173/login`.
-   - Point out the clean corporate UI, free of mock demo buttons or clutter.
-   - Click **"Sign Up ->"** to navigate to `/register`.
-   - **Demonstrate Role Selection:**
-     - Click **🎓 Student** -> Notice degree, branch, and college fields.
-     - Click **🏛️ College / TPO** -> Notice institutional name and Placement Cell fields.
-     - Click **💼 Recruiter** -> Notice company name and talent domain fields.
-   - Register a new user or log in with credentials.
-   - Show the **Session Card** with active session duration counter, encrypted status tag, and user avatar.
-
-3. **Step 3: Step 1 of Portal — "Make My Profile by My Own"**
-   - Navigate to `/skills`. Show Tab 1:
-   - Highlight the verified academic credentials, CGPA tracking, graduation batch, and portfolio projects with GitHub links.
-   - Upgrade a skill proficiency (e.g. `React.js` to `Advanced`) or add a new skill with auto-complete taxonomy.
-
-4. **Step 4: Step 2 of Portal — "Checked & System Suggestions"**
-   - Switch to Tab 2:
-   - Point out the **Live Circular Score Ring**:
-     > *"Here the system takes the student's profile and executes our mathematical competency matching algorithm in real-time."*
-   - Show the **Two-Column Matrix**:
-     - **Matched Competencies** (with percentage contributions).
-     - **Detected Skill Gaps** (categorized into Critical vs. Recommended).
-   - Point out the bottom **Curated Learning Pathways** providing targeted resources to bridge gaps.
-
-5. **Step 5: Step 3 of Portal — "Matched Internships & Placement Drives"**
-   - Switch to Tab 3:
-   - Highlight campus drives from Razorpay, NeuralBytes AI, CloudScale, and FinVantage.
-   - Point out how each drive displays the student's compatibility score and academic eligibility status (e.g., *CGPA Threshold Passed*).
-
-6. **Step 6: Show MongoDB Compass Live Synchronization**
-   - Switch to **MongoDB Compass**.
-   - Show the dedicated **`skillsync`** database and open the **`users`** collection.
-   - Demonstrate that the registered account, hashed password, and profile metadata are stored securely in MongoDB Atlas.
+### 6.3 Step-by-Step Live Demo Script
+1. **Home Page (`/`):** Showcase the desktop landing page with live MongoDB telemetry (`users`, `benchmarks`, `opportunities`, `applications`), stakeholder pillars, benchmarks, and drives.
+2. **Registration (`/register`):** Show the compact 2-column form and dynamic fields across Student, TPO, and Recruiter roles.
+3. **Student Workspace (`/skills`):**
+   - Tab 1: Paste resume text into **Extract from Resume**, add a project/certification, and click **Save & Check My Profile** (saves to `users` in MongoDB).
+   - Tab 2: Show the live circular score gauge, matched vs. critical gaps, **4-Track Readiness Comparison**, and **Print Readiness Report**.
+   - Tab 3: Click **Apply via College TPO** on a matched drive (creates a real document in `applications`).
+4. **TPO Governance (`/tpo`):** Log in as TPO to show cohort readiness KPIs, Top Batch Skill Gaps radar, and verify a student with **Verify ✓**.
+5. **Recruiter ATS (`/recruiter`):** Log in as Recruiter to publish a new drive (creates a doc in `opportunities`) and update an applicant's hiring stage to **Shortlisted** (updates `applications`).
+6. **MongoDB Compass:** Open `skillsync` to display all 4 live collections (`users`, `benchmarks`, `opportunities`, `applications`).
 
 ---
 
 ## 7. Viva Defense & Examiner FAQ Guide
 
 ### Q1: How does this project differ from LinkedIn, Unstop, or conventional job boards?
-**Answer:**  
-*"Conventional portals operate primarily as bulletin boards for resumes with keyword matching. They do not involve academic institutions and provide no structured diagnostic feedback to students. Our portal bridges academia and industry by:*
-1. *Integrating TPOs directly into the verification loop.*
-2. *Translating industry job requirements into concrete skill benchmarks.*
-3. *Providing students with an objective mathematical gap analysis and targeted learning pathways before they apply."*
+*"Conventional portals act primarily as job boards with keyword matching, leaving academic institutions out of the feedback loop. SkillSync integrates College TPOs to verify credentials and inspect cohort skill gaps, computes weighted mathematical role readiness across 4 tracks, and connects pre-screened applicants directly with Industry Recruiters."*
 
-### Q2: How is the skill match percentage calculated? Is it just keyword matching?
-**Answer:**  
-*"No, it is a weighted mathematical algorithm. Each required skill has an industry weight (1 to 3) and a minimum proficiency threshold (Beginner to Expert). The system calculates the ratio of the student's current proficiency to the required proficiency ($PR_j$), applies the weight, and sums the total points against the maximum possible score. This ensures that having a skill at Beginner level does not give full points if the role requires Advanced mastery."*
+### Q2: How is the skill match percentage calculated?
+*"Each benchmark skill carries an industry weight (1–3) and minimum proficiency threshold (Beginner 1 to Expert 4). The engine calculates $PR_j = \min(1, p^{\text{student}} / p^{\text{req}})$ across normalized skill IDs/names, multiplies by weight $w_j$, and normalizes against maximum points."*
 
-### Q3: How is database connectivity handled across different environments?
-**Answer:**  
-*"Database connectivity uses a standardized `MONGODB_URI` connection link parsed by Mongoose. The connection module validates URI protocols, guards against unconfigured placeholders, manages connection pools (`maxPoolSize`, `minPoolSize`), and attaches graceful process termination hooks for `SIGINT` and `SIGTERM`. It supports both local MongoDB Community instances and MongoDB Atlas Cloud clusters seamlessly."*
+### Q3: How does the database store multi-stakeholder workflows?
+*"MongoDB Atlas (`skillsync`) uses 4 Mongoose collections: `users` (accounts, skills, projects, TPO verification), `benchmarks` (role competency tracks), `opportunities` (seeded and recruiter-published drives), and `applications` (student drive submissions linked by `ObjectId` with unique `(student, opportunityId)` indexing and ATS status tracking)."*
 
-### Q4: How are passwords stored and authenticated?
-**Answer:**  
-*"Passwords are never stored in plaintext. In the backend, Mongoose pre-save hooks hash passwords using `bcryptjs` with 10 salt rounds. Authentication uses stateless JSON Web Tokens (JWT) signed with a secure secret key and set with a 7-day expiration. Role-Based Access Control middleware validates the token on protected routes."*
+### Q4: How are passwords and routes secured?
+*"Passwords are salted and hashed with `bcryptjs` (10 rounds) via a Mongoose async pre-save hook. Protected endpoints enforce Bearer JWT validation (`authenticateToken`) and Role-Based Access Control (`authorizeRoles`)."*
 
 ---
 
@@ -317,681 +244,151 @@ When presenting to evaluators, professors, or an examination committee, follow t
 
 ```
 d:\Capstone/
-├── CAPSTONE_PROJECT_REPORT.md       <-- Comprehensive Project Master Encyclopedia & Guide
-├── README.md                         <-- Setup & quickstart guide
-├── .env                              <-- Root environment variables
-├── .env.example                      <-- Root environment template
+├── CAPSTONE_PROJECT_REPORT.md        <-- Project Master Report & Architecture Reference
+├── README.md                         <-- Quickstart & Render/Vercel deployment guide
+├── render.yaml                       <-- Render web service blueprint (skillsync-api)
+├── .env / .env.example               <-- Root environment config & template
 ├── package.json                      <-- Monorepo workspace configuration
-├── client/                           <-- React 19 Frontend
-│   ├── .env                          <-- Frontend environment
-│   ├── .env.example                  <-- Frontend environment template
-│   ├── index.html                    <-- HTML entry with Google Web Fonts
-│   ├── vite.config.js                <-- Vite proxy configuration (/api -> localhost:5000)
-│   ├── vercel.json                   <-- Deployment routing rules
+├── client/                           <-- React 19 + Vite 6 Frontend (Vercel)
+│   ├── vercel.json                   <-- SPA rewrite rules
+│   ├── vite.config.js                <-- Local /api -> localhost:5000 proxy
 │   └── src/
-│       ├── App.jsx                   <-- Application route registry
-│       ├── index.css                 <-- Design tokens & cleaned stylesheet
-│       ├── main.jsx                  <-- React root mount
-│       ├── context/
-│       │   └── AuthContext.jsx       <-- Authentication context & session store
-│       ├── data/
-│       │   └── fallbackData.js       <-- Modular fallback benchmarks & opportunities
+│       ├── App.jsx                   <-- Global ToastBanner & route registry (/, /skills, /tpo, /recruiter, auth)
+│       ├── index.css                 <-- Desktop-expanded CSS & fixed backdrop layout
+│       ├── context/AuthContext.jsx   <-- JWT auth context (no fake local fallback)
+│       ├── data/fallbackData.js      <-- Offline fallback benchmarks & drives
 │       ├── utils/
-│       │   └── skillEvaluator.js     <-- Reusable client-side diagnostic evaluator
+│       │   ├── api.js                <-- VITE_API_URL normalizer & buildApiUrl helper
+│       │   └── skillEvaluator.js     <-- Client-side evaluator & 4-track comparator
 │       ├── components/
-│       │   ├── LoginCard.jsx         <-- Liquid wave login interface
-│       │   ├── RegisterCard.jsx      <-- Multi-role registration with segmented selectors
-│       │   ├── LogoutCard.jsx        <-- Session profile card with direct engine CTA
-│       │   └── TermsModal.jsx        <-- Academia-Industry terms & guidelines modal
+│       │   ├── LoginCard.jsx
+│       │   ├── RegisterCard.jsx      <-- Compact 2-column desktop multi-role signup card
+│       │   ├── LogoutCard.jsx        <-- Role-aware session summary & workspace launcher
+│       │   └── TermsModal.jsx
 │       └── pages/
-│           ├── AuthPage.jsx          <-- Header, toast alerts, & auth card stage
-│           └── SkillMappingPage.jsx  <-- Profile builder, diagnostic engine & drives
-└── server/                           <-- Express REST API Backend
-    ├── .env                          <-- Backend environment configuration
-    ├── .env.example                  <-- Documented URI and pool configuration example
-    ├── package.json                  <-- Server dependencies & scripts
+│           ├── HomePage.jsx          <-- Desktop landing page (/) with live telemetry
+│           ├── AuthPage.jsx          <-- Auth shell & role-based post-login routing
+│           ├── SkillMappingPage.jsx  <-- Student builder, resume extractor, diagnostics & applications
+│           ├── TpoDashboardPage.jsx  <-- TPO cohort analytics & credential verification (/tpo)
+│           └── RecruiterDashboardPage.jsx <-- Drive publisher & ATS pipeline (/recruiter)
+└── server/                           <-- Express 4 REST API Backend (Render)
+    ├── package.json                  <-- Includes dev, build (node --check), start
     └── src/
-        ├── app.js                    <-- Express app setup, CORS, discovery & route registry
-        ├── server.js                 <-- Server entry point with lifecycle & port conflict guards
+        ├── app.js                    <-- CORS (CLIENT_URL + *.vercel.app), /api/auth, /api/skills, /api/portal
+        ├── server.js                 <-- Startup DB retry, EADDRINUSE guard & graceful shutdown
         ├── config/
-        │   └── database.js           <-- MongoDB URI validator, connection pool & lifecycle
+        │   ├── database.js           <-- URI validator, 15s Atlas timeout, pooling & auto-seed trigger
+        │   └── seedDatabase.js       <-- Idempotent seeder for benchmarks & opportunities
         ├── data/
         │   ├── skillData.js          <-- 34 standardized skills & 4 role benchmarks
-        │   └── internshipData.js     <-- Industry partner drives & placement opportunities
+        │   └── internshipData.js     <-- 5 baseline campus partner drives
         ├── models/
-        │   └── User.js               <-- Mongoose user model with role enum, skills & affiliations
-        ├── middleware/
-        │   └── auth.js               <-- JWT verification & role authorization middleware
+        │   ├── User.js               <-- Multi-role users, skills (with id), projects, certs, verifiedByTpo
+        │   ├── Benchmark.js          <-- Role competency tracks schema
+        │   ├── Opportunity.js        <-- Campus drives schema
+        │   └── Application.js        <-- Student applications & ATS status schema
+        ├── middleware/auth.js        <-- JWT & RBAC guards
         ├── controllers/
-        │   ├── authController.js     <-- Consolidated MongoDB registration, login & session
-        │   └── skillController.js    <-- Skill mapping engine, gap analysis & profile sync
+        │   ├── authController.js     <-- MongoDB register, login, getMe & password sanitization
+        │   ├── skillController.js    <-- Weighted match, cross-role comparator & profile sync
+        │   └── portalController.js   <-- Stats, student applications, TPO verify & recruiter ATS
         └── routes/
-            ├── authRoutes.js         <-- /api/auth routes
-            └── skillRoutes.js        <-- /api/skills routes (benchmarks, taxonomy, drives)
+            ├── authRoutes.js
+            ├── skillRoutes.js
+            └── portalRoutes.js
 ```
 
 ---
 
-## 9. Complete Database Schema & Data Model Reference
+## 9. Complete Database Schema & Data Model Reference (`skillsync`)
 
-All persistent records are modeled using Mongoose under the **`skillsync`** database. Below is the complete specification of the `User` document model in [server/src/models/User.js](file:///d:/Capstone/server/src/models/User.js):
+### 9.1 `users` ([server/src/models/User.js](file:///d:/Capstone/server/src/models/User.js))
+- **Core Auth:** `name`, `email` (unique, lowercase), `username` (unique, lowercase, min 3), `password` (bcrypt 10-round pre-save hash), `role` (`'student' | 'institution_tpo' | 'industry_recruiter' | 'admin'`), `verifiedByTpo` (`Boolean`, default `false`).
+- **Academic & Career Profile:** `institutionName`, `organizationName`, `department`, `degree`, `cgpa` (`0–10`), `graduationYear`, `studentId`, `bio`, `githubUrl`, `linkedinUrl`, `portfolioUrl`, `targetRole`.
+- **Nested Arrays:**
+  - `skills`: `[{ id, name, proficiency ('Beginner'|'Intermediate'|'Advanced'|'Expert'), category }]`
+  - `projects`: `[{ title, description, techStack: [String], githubUrl, liveUrl }]`
+  - `certifications`: `[{ name, issuer, issueYear, credentialUrl }]`
 
-### 9.1 User Schema Fields & Types
+### 9.2 `benchmarks` ([server/src/models/Benchmark.js](file:///d:/Capstone/server/src/models/Benchmark.js))
+- Fields: `id` (unique), `title`, `domain`, `description`, `averageStipend`, `averagePackage`, `requiredSkills: [{ id, name, weight (1–3), minLevel, isMandatory }]`, `recommendedCourses: [{ skill, title, resource }]`.
 
-| Field Name | Data Type | Validation & Constraints | Default Value | Description / Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| `name` | `String` | Required, trimmed | None | User's legal full name. |
-| `email` | `String` | Required, unique, lowercase, regex-checked | None | Primary communication and login identifier. |
-| `username` | `String` | Required, unique, lowercase, minlength: 3 | None | Unique system username. |
-| `password` | `String` | Required, minlength: 6, pre-save hashed | None | Salted bcrypt hash (10 salt rounds). Never plaintext. |
-| `role` | `String` | Enum: `['student', 'institution_tpo', 'industry_recruiter', 'admin']` | `'student'` | Access role governing permissions. |
-| `institutionName` | `String` | Trimmed | `''` | College / University name (e.g. Apex Institute of Technology). |
-| `organizationName`| `String` | Trimmed | `''` | Company name (for `industry_recruiter`). |
-| `department` | `String` | Trimmed | `''` | Academic department or corporate hiring division. |
-| `avatarSeed` | `String` | Optional string | `''` | Seed for generating user avatar visuals. |
-| `degree` | `String` | Trimmed | `'B.Tech Computer Science & Engineering'` | Academic degree being pursued. |
-| `cgpa` | `Number` | Min: 0, Max: 10 | `8.4` | Academic cumulative grade point average for eligibility checks. |
-| `graduationYear` | `Number` | Integer | `2026` | Passing-out batch year. |
-| `studentId` | `String` | Trimmed | `''` | College roll number / student registration ID. |
-| `bio` | `String` | Trimmed | `''` | Professional summary and career statement. |
-| `githubUrl` | `String` | Trimmed | `''` | Public GitHub profile URL. |
-| `linkedinUrl` | `String` | Trimmed | `''` | Public LinkedIn profile URL. |
-| `portfolioUrl` | `String` | Trimmed | `''` | Personal portfolio or deployment website. |
-| `targetRole` | `String` | Trimmed, benchmark ID | `'fullstack_mern'` | Selected target benchmark ID for gap evaluation. |
-| `skills` | `[SkillSubSchema]` | Array of subdocuments | See 9.2 below | Verified acquired skills with category and proficiency. |
-| `projects` | `[ProjectSubSchema]`| Array of subdocuments | See 9.2 below | Portfolio projects with tech stacks and repository links. |
-| `certifications` | `[CertSubSchema]` | Array of subdocuments | See 9.2 below | External certificates with credential verification URLs. |
-| `timestamps` | `Boolean` | Managed automatically | `createdAt`, `updatedAt` | Auto-generated ISO 8601 timestamps. |
+### 9.3 `opportunities` ([server/src/models/Opportunity.js](file:///d:/Capstone/server/src/models/Opportunity.js))
+- Fields: `id` (unique), `title`, `company`, `partnerType`, `location`, `type`, `stipend`, `fullTimePackage`, `minCgpa`, `eligibleBatches: [Number]`, `targetRoleBenchmark`, `requiredSkills: [String]`, `preferredSkills: [String]`, `deadline`, `description`, `createdBy` (`ObjectId -> User`), `isActive`.
 
-### 9.2 Nested Subdocument Schemas
-
-#### A. Skill Subdocument (`skills`)
-```javascript
-{
-  name: { type: String, trim: true, required: true },
-  proficiency: { 
-    type: String, 
-    enum: ['Beginner', 'Intermediate', 'Advanced', 'Expert'], 
-    default: 'Intermediate' 
-  },
-  category: { type: String, default: 'Technical' }
-}
-```
-
-#### B. Project Subdocument (`projects`)
-```javascript
-{
-  title: { type: String, trim: true, required: true },
-  description: { type: String, trim: true },
-  techStack: [{ type: String, trim: true }],
-  githubUrl: { type: String, trim: true },
-  liveUrl: { type: String, trim: true }
-}
-```
-
-#### C. Certification Subdocument (`certifications`)
-```javascript
-{
-  name: { type: String, trim: true, required: true },
-  issuer: { type: String, trim: true },
-  issueYear: { type: String, trim: true },
-  credentialUrl: { type: String, trim: true }
-}
-```
-
-### 9.3 Cryptographic Pre-Save & Methods
-- **`userSchema.pre('save', ...)`**: Checks `this.isModified('password')`. If modified, runs `bcrypt.genSalt(10)` and replaces `this.password` with `bcrypt.hash()`.
-- **`userSchema.methods.comparePassword(candidatePassword)`**: Uses `bcrypt.compare()` for constant-time hash verification.
-- **Index Definitions**: Unique indexes on `email` and `username`.
+### 9.4 `applications` ([server/src/models/Application.js](file:///d:/Capstone/server/src/models/Application.js))
+- Fields: `student` (`ObjectId -> User`), `studentName`, `studentEmail`, `institutionName`, `opportunityId`, `opportunityTitle`, `company`, `matchScore`, `cgpaAtApply`, `isEligible`, `status` (`'Applied' | 'Shortlisted' | 'Interview Scheduled' | 'Offered' | 'Rejected'`), `coverNote`, `reviewerNote`.
+- **Compound Unique Index:** `{ student: 1, opportunityId: 1 }` prevents duplicate applications per drive.
 
 ---
 
 ## 10. Complete REST API Contract Reference
 
-The server exposes clean REST endpoints adhering to standard HTTP verbs and status codes:
+Base Discovery: `GET /` & `GET /api/health` return service health and live `"database": "connected" | "disconnected"`.
 
-```
-Base URL: http://localhost:5000/
-Discovery: GET / -> JSON Service Status & Route Map
-Health:    GET /api/health -> { status: "UP", mongodb: "connected" }
-```
+### 10.1 Auth Routes (`/api/auth`)
+| Endpoint | Method | Auth | Purpose |
+| :--- | :--- | :--- | :--- |
+| `/api/auth/register` | `POST` | Public | Creates user in MongoDB, hashes password, returns 7-day JWT & sanitized user. |
+| `/api/auth/login` | `POST` | Public | Authenticates email/username + password via bcrypt, returns JWT. |
+| `/api/auth/me` | `GET` | Bearer JWT | Returns current authenticated user without password. |
 
-### 10.1 Authentication Routes (`/api/auth`)
+### 10.2 Skill Mapping Routes (`/api/skills`)
+| Endpoint | Method | Auth | Purpose |
+| :--- | :--- | :--- | :--- |
+| `/api/skills/taxonomy` | `GET` | Public | Returns 34 standardized skills across 8 categories. |
+| `/api/skills/benchmarks` | `GET` | Public | Loads benchmark tracks from MongoDB (`benchmarks`) or fallback. |
+| `/api/skills/opportunities` | `GET` | Public | Loads active drives from MongoDB (`opportunities`) or fallback. |
+| `/api/skills/analyze` | `POST` | Public | Computes weighted match score & gaps for given skills + target role. |
+| `/api/skills/check-and-suggest` | `POST` | Public | Full stateless audit (`completeness`, `skillAnalysis`, `roleComparisons`, `matchedOpportunities`, `suggestions`). |
+| `/api/skills/my-profile` | `GET` / `PUT` | Bearer JWT | Loads or persists student profile in `users` and returns fresh audit + `verifiedByTpo`. |
 
-| Endpoint | Method | Auth Required | Request Payload | Response Data |
-| :--- | :--- | :--- | :--- | :--- |
-| `/api/auth/register` | `POST` | None | `{ name, email, username, password, role, institutionName, department }` | `201 Created`: `{ success: true, message, token, user }`<br>`400 Bad Request`: Field validation error<br>`409 Conflict`: Username or email already registered |
-| `/api/auth/login` | `POST` | None | `{ identifier, password }` *(identifier accepts email or username)* | `200 OK`: `{ success: true, message, token, user }`<br>`401 Unauthorized`: Invalid credentials |
-| `/api/auth/me` | `GET` | Bearer JWT | None (Pass `Authorization: Bearer <token>`) | `200 OK`: `{ success: true, user }`<br>`401 Unauthorized`: Missing/invalid token |
-
-### 10.2 Skill Mapping & Gap Analysis Routes (`/api/skills`)
-
-| Endpoint | Method | Auth Required | Request Payload | Response Data |
-| :--- | :--- | :--- | :--- | :--- |
-| `/api/skills/taxonomy` | `GET` | None | None | `200 OK`: `{ success: true, categories: [...], skills: [...] }` (34 standardized skills across 8 categories). |
-| `/api/skills/benchmarks` | `GET` | None | None | `200 OK`: `{ success: true, benchmarks: [...] }` (4 benchmark roles with required skills, weights, and course links). |
-| `/api/skills/opportunities`| `GET` | None | None | `200 OK`: `{ success: true, opportunities: [...] }` (5 verified partner drives with eligibility criteria). |
-| `/api/skills/analyze` | `POST` | None | `{ skills: [...], targetRoleId: "fullstack_mern" }` | `200 OK`: `{ success: true, analysis: { matchScore, readinessLevel, matchedSkills, missingSkills, recommendations } }` |
-| `/api/skills/check-and-suggest`| `POST` | None | Full Student Profile Object | `200 OK`: `{ success: true, audit: { completeness, skillAnalysis, matchedOpportunities, suggestions, hiringReadinessIndex } }` |
-| `/api/skills/my-profile` | `GET` | Bearer JWT | None (Reads user from JWT ID) | `200 OK`: `{ success: true, profile, audit }` |
-| `/api/skills/my-profile` | `PUT` | Bearer JWT | Updated Profile Object (`degree`, `cgpa`, `skills`, `projects`, etc.) | `200 OK`: `{ success: true, message, profile, audit }` |
-
----
-
-## 11. Taxonomy & Benchmark Data Dictionary
-
-### 11.1 Standardized Skill Categories & Catalog (34 Skills)
-
-1. **Frontend Development:**
-   - `react` (React.js, High), `javascript` (JavaScript ES6+, High), `typescript` (TypeScript, High), `html_css` (HTML5 & CSS3, Core), `tailwind` (Tailwind CSS, Medium), `nextjs` (Next.js, High), `vue` (Vue.js, Medium).
-2. **Backend & APIs:**
-   - `nodejs` (Node.js, High), `express` (Express.js, High), `python` (Python, High), `java` (Java & Spring Boot, High), `rest_api` (RESTful API Design, High), `graphql` (GraphQL, Medium), `django` (Django / FastAPI, Medium).
-3. **Databases & Storage:**
-   - `mongodb` (MongoDB NoSQL, High), `postgresql` (PostgreSQL SQL, High), `mysql` (MySQL, Core), `redis` (Redis Caching, Medium).
-4. **Cloud & DevOps:**
-   - `docker` (Docker & Containerization, High), `kubernetes` (Kubernetes, High), `aws` (AWS Cloud Services, High), `cicd` (CI/CD Pipelines & GitHub Actions, High), `linux` (Linux System Administration, Core).
-5. **Data Science & AI/ML:**
-   - `machine_learning` (Machine Learning Fundamentals, High), `deep_learning` (Deep Learning & Neural Networks, High), `nlp` (Natural Language Processing, High), `data_analysis` (Pandas & NumPy Data Analysis, High), `data_viz` (Data Visualization, Medium).
-6. **Core Computer Science & Soft Skills:**
-   - `dsa` (Data Structures & Algorithms, Core), `dbms` (Database Management Systems, Core), `os_networking` (OS & Computer Networks, Core), `system_design` (System Design & Architecture, High), `agile_scrum` (Agile & Scrum, Medium), `git_github` (Git & Version Control, Core).
-
-### 11.2 The 4 Benchmark Role Specifications
-
-```
-1. fullstack_mern ("Full Stack MERN Developer")
-   - Average Stipend: ₹35,000 - ₹60,000 / mo | Average CTC: ₹8 - 16 LPA
-   - Mandatory Core: react (W:3, Int), javascript (W:3, Adv), nodejs (W:3, Int), express (W:2, Int), mongodb (W:2, Int), rest_api (W:2, Int), git_github (W:2, Int)
-   - Preferred: dsa (W:2, Int), docker (W:1, Beg), typescript (W:1, Beg)
-
-2. ai_ml_engineer ("AI / Machine Learning Engineer")
-   - Average Stipend: ₹40,000 - ₹75,000 / mo | Average CTC: ₹10 - 22 LPA
-   - Mandatory Core: python (W:3, Adv), machine_learning (W:3, Int), data_analysis (W:3, Int), deep_learning (W:2, Int), dsa (W:2, Int)
-   - Preferred: nlp (W:2, Beg), git_github (W:1, Int), rest_api (W:1, Beg)
-
-3. cloud_devops ("Cloud & DevOps Engineer")
-   - Average Stipend: ₹35,000 - ₹65,000 / mo | Average CTC: ₹9 - 18 LPA
-   - Mandatory Core: linux (W:3, Int), docker (W:3, Int), aws (W:3, Int), cicd (W:3, Int), git_github (W:2, Int), os_networking (W:2, Int)
-   - Preferred: kubernetes (W:2, Beg), python (W:2, Int)
-
-4. backend_engineer ("Backend Systems Engineer")
-   - Average Stipend: ₹35,000 - ₹60,000 / mo | Average CTC: ₹8 - 17 LPA
-   - Mandatory Core: nodejs (W:3, Adv), postgresql (W:3, Int), rest_api (W:3, Adv), dsa (W:3, Adv), express (W:2, Int), system_design (W:2, Int)
-   - Preferred: redis (W:2, Beg), docker (W:2, Int), dbms (W:2, Int)
-```
-
-### 11.3 Active Campus Drives & Partner Opportunities
-
-1. **Razorpay Financial Cloud** (`opp_fullstack_razorpay`):
-   - Role: Full Stack Engineering Intern | 6 Months + PPO | ₹45,000/mo | ₹14-18 LPA
-   - Criteria: Min CGPA 7.5, Batches: 2025, 2026, 2027 | Target: `fullstack_mern`
-2. **NeuralBytes AI Labs** (`opp_aiml_zomato`):
-   - Role: Machine Learning / AI Associate Intern | Summer Research | ₹50,000/mo | ₹16-22 LPA
-   - Criteria: Min CGPA 8.0, Batches: 2025, 2026 | Target: `ai_ml_engineer`
-3. **CloudScale Infrastructure Solutions** (`opp_devops_cloudscale`):
-   - Role: Cloud DevOps & SRE Intern | ₹40,000/mo | ₹12-16 LPA
-   - Criteria: Min CGPA 7.0, Batches: 2025, 2026 | Target: `cloud_devops`
-4. **FinVantage Systems** (`opp_backend_cred`):
-   - Role: Backend Systems Engineer - Campus Placement | ₹55,000/mo | ₹15-20 LPA
-   - Criteria: Min CGPA 7.5, Batches: 2025, 2026 | Target: `backend_engineer`
-5. **HyperCart Digital** (`opp_frontend_swiggy`):
-   - Role: Frontend Experience Developer Intern | ₹35,000/mo | ₹10-14 LPA
-   - Criteria: Min CGPA 6.8, Batches: 2025, 2026, 2027 | Target: `fullstack_mern`
+### 10.3 Multi-Stakeholder Portal Routes (`/api/portal`)
+| Endpoint | Method | Auth / Role | Purpose |
+| :--- | :--- | :--- | :--- |
+| `/api/portal/stats` | `GET` | Public | Live MongoDB counts across all 4 collections for Home Page. |
+| `/api/portal/applications` | `POST` | Bearer JWT | Submits student drive application to `applications` (`409` on duplicate). |
+| `/api/portal/applications/mine` | `GET` | Bearer JWT | Returns logged-in student's applications & statuses. |
+| `/api/portal/tpo/overview` | `GET` | `institution_tpo` / `admin` | Returns cohort KPIs, top batch skill gaps, students & applications. |
+| `/api/portal/tpo/verify/:studentId` | `PATCH` | `institution_tpo` / `admin` | Toggles `verifiedByTpo` boolean in MongoDB `users`. |
+| `/api/portal/recruiter/overview` | `GET` | `industry_recruiter` / `institution_tpo` | Returns active drives and applications sorted by `matchScore` desc. |
+| `/api/portal/recruiter/opportunities` | `POST` | `industry_recruiter` / `institution_tpo` | Publishes new drive into MongoDB `opportunities`. |
+| `/api/portal/recruiter/applications/:id` | `PATCH` | `industry_recruiter` / `institution_tpo` | Updates applicant status (`Shortlisted`, `Interview Scheduled`, `Offered`, etc.). |
 
 ---
 
-## 12. Frontend State Architecture, Components & Design Tokens
-
-### 12.1 State Flow Diagram
-```
-[Browser / User]
-       │
-       ▼
-[AuthProvider (AuthContext.jsx)]
-  ├── token: localStorage.getItem('skillsync_auth_token')
-  ├── currentUser: localStorage.getItem('skillsync_auth_session')
-  └── users: localStorage.getItem('skillsync_auth_users') (In-memory fallback)
-       │
-       ├────► Route: /login or /register (AuthPage.jsx)
-       │        ├── LoginCard.jsx -> POST /api/auth/login
-       │        └── RegisterCard.jsx -> POST /api/auth/register
-       │
-       └────► Route: /skills (SkillMappingPage.jsx)
-                ├── Tab 1: "Make My Profile by My Own"
-                │     ├── Direct editing: CGPA, Degree, Bio, Social links
-                │     ├── Skills Manager: Add skill, modify proficiency (1-4)
-                │     ├── Portfolio Projects: Add title, stack, GitHub repo link
-                │     └── Verified Certifications: Add title, issuer, verify URL
-                │
-                ├── Tab 2: "Checked & System Suggestions"
-                │     ├── Dispatches POST /api/skills/check-and-suggest
-                │     │   (If offline -> falls back to evaluateProfileLocally())
-                │     ├── Circular SVG Progress Gauge renders Match Score M%
-                │     ├── Dynamic Matrix: Matched vs Critical / Recommended Gaps
-                │     └── Curated Learning Pathways (Coursera, LeetCode, KodeKloud)
-                │
-                └── Tab 3: "Matched Internships & Placement Drives"
-                      ├── Renders 5 partner company opportunities
-                      ├── Calculates Opportunity Match % & Academic Eligibility
-                      └── Tags: "High Compatibility & Eligible", "CGPA Cutoff Unmet"
-```
-
-### 12.2 Component-by-Component Registry
-- **[AuthPage.jsx](file:///d:/Capstone/client/src/pages/AuthPage.jsx):** Main authentication shell. Houses the glowing ambient backdrop, top navigation bar, status indicators, and toast alert container.
-- **[LoginCard.jsx](file:///d:/Capstone/client/src/components/LoginCard.jsx):** Liquid wave corporate login card with username/password validation, credential persistence, and password visibility toggle.
-- **[RegisterCard.jsx](file:///d:/Capstone/client/src/components/RegisterCard.jsx):** Multi-role registration form featuring segmented role tabs (`Student`, `College TPO`, `Industry Recruiter`), dynamic field rendering, and Terms Modal trigger.
-- **[LogoutCard.jsx](file:///d:/Capstone/client/src/components/LogoutCard.jsx):** Profile summary card with active session duration counter, user avatar ring, verified role badge, and direct transition to the Skill Mapping Engine.
-- **[TermsModal.jsx](file:///d:/Capstone/client/src/components/TermsModal.jsx):** Modal overlay containing the formal Academia-Industry Code of Conduct, academic data privacy clauses, and placement guidelines.
-- **[SkillMappingPage.jsx](file:///d:/Capstone/client/src/pages/SkillMappingPage.jsx):** Core application page managing profile state, tab transitions, benchmark selection, circular score rendering, and interactive modal dialogs for adding custom skills, projects, and certifications.
-
-### 12.3 CSS Design System & Token Catalog
-The design is built completely in custom CSS ([client/src/index.css](file:///d:/Capstone/client/src/index.css)) without bulky third-party UI libraries:
-- **Color Tokens:**
-  - Background Dark: `#0b0f19` (Deep Obsidian)
-  - Card Glass Surface: `rgba(17, 24, 39, 0.75)` with `backdrop-filter: blur(16px)`
-  - Primary Accent: `#6366f1` (Indigo Gradient)
-  - Success / Ready: `#10b981` (Emerald Green)
-  - Warning / Developing: `#f59e0b` (Amber Gold)
-  - Danger / Gap: `#ef4444` (Coral Red)
-- **Fluid Animation Keyframes:**
-  - `@keyframes waveFlow`: Liquid SVG gradient oscillation behind cards.
-  - `@keyframes floatBlob`: Slow ambient background drift for glowing blobs.
-  - `@keyframes pulseGlow`: Subtle breathing glow on active circular match gauges.
+## 11. Taxonomy, Benchmarks & Baseline Campus Drives
+- **34 Standardized Skills** across Frontend (7), Backend (7), Databases (4), Cloud & DevOps (5), Data/AI (5), Core CS & Soft Skills (6).
+- **4 Benchmark Tracks:** `fullstack_mern` (Full Stack MERN), `ai_ml_engineer` (AI/ML), `cloud_devops` (Cloud & DevOps), `backend_engineer` (Backend Systems).
+- **5 Seeded Campus Drives:** Razorpay Financial Cloud (`Min 7.5`), NeuralBytes AI Labs (`Min 8.0`), CloudScale Infrastructure (`Min 7.0`), FinVantage Systems (`Min 7.5`), HyperCart Digital (`Min 6.8`).
 
 ---
 
-## 13. Future Engineering Roadmap (Phases 3, 4, 5, & 6)
+## 12. Engineering Roadmap Status
 
-When continuing future development on this project, follow this structured execution plan:
+### Completed (Phases 1–4)
+- [x] **Phase 1:** Multi-role registration/login with Bcrypt + JWT and compact 2-column desktop UI.
+- [x] **Phase 2:** Weighted Skill Match Engine, Gap Matrix, Resume Text Skill Extractor, 4-Track Comparator, and Printable Report.
+- [x] **Phase 3 (TPO Portal):** Cohort Analytics Dashboard, Batch Skill Deficiency Radar, and Digital Student Credential Verification (`/tpo`).
+- [x] **Phase 4 (Recruiter ATS & Applications):** Multi-collection MongoDB persistence (`opportunities`, `applications`), Custom Drive Publisher, Ranked Applicant Pipeline, and 1-click Drive Applications (`/recruiter`).
 
-### 13.1 Phase 3: College / TPO Institutional Portal
-- [ ] **TPO Cohort Analytics Dashboard:** Build an administrative dashboard for Training and Placement Officers (`role: 'institution_tpo'`) showing:
-  - Aggregate college placement readiness percentage ($M_{\text{avg}}$).
-  - Common skill deficiencies across the entire student batch (e.g. *"72% of 2026 CSE students lack Docker & Cloud fundamentals"*).
-- [ ] **Student Credential Verification Workflow:** Enable TPOs to review and digitally verify student CGPA, uploaded marksheets, and certifications before students apply to Tier-1 campus drives.
-- [ ] **Exportable Placement Reports:** One-click CSV and PDF export of eligible students filtered by CGPA cutoff and technical benchmark score.
-
-### 13.2 Phase 4: Industry Recruiter Portal & ATS Pipeline
-- [ ] **Custom Drive Creator:** Build an interface allowing registered recruiters (`role: 'industry_recruiter'`) to:
-  - Define custom recruitment benchmarks (select required skills from taxonomy, set weights, and set mandatory flags).
-  - Specify minimum CGPA, eligible graduation batches, stipend, and CTC packages.
-- [ ] **Applicant Tracking System (ATS):**
-  - Live candidate application pipeline (Status: *Applied -> Shortlisted -> Technical Assessment -> Interview Scheduled -> Offered*).
-  - Candidate ranking table automatically sorted by mathematical compatibility score ($M\%$).
-- [ ] **One-Click Application:** Enable students to submit their verified profile directly to campus drives from Tab 3.
-
-### 13.3 Phase 5: AI-Powered Resume Parsing & Assessment Engine
-- [ ] **Resume PDF Parser (OCR / LLM Integration):**
-  - Implement file upload (`/api/skills/upload-resume`) using `multer`.
-  - Extract text and use Gemini / NLP to automatically identify skills, projects, and CGPA, auto-populating Tab 1.
-- [ ] **Automated Skill Verification Assessments:**
-  - Micro-quizzes (5 algorithmic or conceptual questions per skill) to objectively verify self-rated proficiencies (`Beginner` -> `Intermediate` -> `Advanced`).
-- [ ] **Automated Email Notifications (Nodemailer):**
-  - Automated transactional alerts for new drive matches, status changes, and application deadlines.
-
-### 13.4 Phase 6: Real-Time WebSockets & Enterprise Infrastructure
-- [ ] **Socket.io Integration:** Real-time application status updates and live notification pings.
-- [ ] **Automated End-to-End Test Suite:** Vitest for React components and Supertest + Jest for backend Express API route testing.
-- [ ] **Dockerization:** `Dockerfile` and `docker-compose.yml` defining multi-stage builds for client, server, and local MongoDB container.
+### Future Enhancements (Phases 5–6)
+- [ ] **Phase 5:** PDF/DOCX Resume File Upload (`multer`), Micro-Skill Verification Quizzes, and Automated Transactional Email Alerts (Nodemailer).
+- [ ] **Phase 6:** Real-time Socket.io Application Status Notifications, Automated Vitest + Supertest Suite, and Multi-stage Dockerization.
 
 ---
 
-## 14. Environment Configuration & Security Guide
+## 13. Environment Variables & Troubleshooting Runbook
 
-### 14.1 Environment Variables Matrix
+| Variable | Scope | Sample / Purpose |
+| :--- | :--- | :--- |
+| `PORT` | Server | `5000` locally / `10000` on Render |
+| `MONGODB_URI` | Server | `mongodb+srv://<user>:<pass>@cluster0.xxx.mongodb.net/skillsync?retryWrites=true&w=majority` |
+| `MONGODB_TIMEOUT_MS` | Server | `15000` (prevents Atlas SRV cold-start timeouts) |
+| `JWT_SECRET` | Server | Strong signing key (`generateValue: true` in `render.yaml`) |
+| `CLIENT_URL` | Server | Comma-separated frontend URLs (e.g. `https://capstone-nine-alpha.vercel.app,http://localhost:5173`) |
+| `VITE_API_URL` | Client | Render API URL in Vercel (`https://capstone-sq3i.onrender.com`); empty locally for Vite proxy |
 
-| Variable | Scope | Required | Sample / Default Value | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| `PORT` | Backend | Optional | `5000` | Local Express HTTP port. |
-| `MONGODB_URI` | Backend | **Required** | `mongodb+srv://user:pass@cluster0.xxx.mongodb.net/skillsync` | MongoDB connection URI with pool parameters. |
-| `JWT_SECRET` | Backend | **Required** | `capstone-super-secret-key-2026` | Secret key used for signing and verifying JWT tokens. |
-| `JWT_EXPIRES_IN` | Backend | Optional | `7d` | Token lifetime (7 days). |
-| `VITE_API_URL` | Frontend | Optional | `http://localhost:5000` | Base URL if running client decoupled from Vite proxy. |
-
-### 14.2 Security Checklist
-1. **Never Hardcode Credentials:** Secrets are loaded exclusively from `.env` (validated against placeholders by `database.js`).
-2. **Password Salting:** Always hashed using 10 bcrypt salt rounds before persistence.
-3. **RBAC Guarding:** Protected endpoints enforce `authenticateToken` followed by `authorizeRoles('student', ...)`.
-4. **CORS Whitelisting:** Configured in `app.js` with credentials support.
-5. **Port Collision Protection:** `server.js` listens for `EADDRINUSE` and exits gracefully with diagnostic instructions.
-
----
-
-## 15. Troubleshooting & Developer Runbook
-
-### 15.1 Port 5000 Already In Use (`EADDRINUSE`)
-- **Symptom:** Backend crashes with `Port 5000 is already in use by another process`.
-- **Cause:** A previous orphaned node or nodemon process was not terminated cleanly.
-- **Resolution:**
-  ```powershell
-  # Find PID occupying port 5000
-  Get-NetTCPConnection -LocalPort 5000 | Select-Object OwningProcess
-  # Terminate process (replace <PID> with number)
-  Stop-Process -Id <PID> -Force
-  ```
-
-### 15.2 MongoDB Connection Timeout
-- **Symptom:** `MongoServerSelectionError: connection timed out`.
-- **Cause:** Missing internet connection, or client IP is not whitelisted on MongoDB Atlas Network Access.
-- **Resolution:**
-  1. Open [MongoDB Atlas](https://cloud.mongodb.com/).
-  2. Navigate to **Network Access** -> Click **Add IP Address** -> Select **Allow Access from Anywhere (0.0.0.0/0)** for development.
-
-### 15.3 Frontend Route 404 on Page Refresh
-- **Symptom:** Refreshing `/skills` directly in browser returns 404 in production deployment.
-- **Cause:** Client-side routing requires server URL rewriting to `index.html`.
-- **Resolution:**
-  - For Vercel: Already configured in [client/vercel.json](file:///d:/Capstone/client/vercel.json) with rewrite rule `{ "source": "/(.*)", "destination": "/index.html" }`.
-  - For local development: Vite automatically handles Single-Page Application (SPA) fallback.
-
----
-
-## 9. Complete Database Schema & Data Model Reference
-
-All persistent records are modeled using Mongoose under the **`skillsync`** database. Below is the complete specification of the `User` document model in [server/src/models/User.js](file:///d:/Capstone/server/src/models/User.js):
-
-### 9.1 User Schema Fields & Types
-
-| Field Name | Data Type | Validation & Constraints | Default Value | Description / Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| `name` | `String` | Required, trimmed | None | User's legal full name. |
-| `email` | `String` | Required, unique, lowercase, regex-checked | None | Primary communication and login identifier. |
-| `username` | `String` | Required, unique, lowercase, minlength: 3 | None | Unique system username. |
-| `password` | `String` | Required, minlength: 6, pre-save hashed | None | Salted bcrypt hash (10 salt rounds). Never plaintext. |
-| `role` | `String` | Enum: `['student', 'institution_tpo', 'industry_recruiter', 'admin']` | `'student'` | Access role governing permissions. |
-| `institutionName` | `String` | Trimmed | `''` | College / University name (e.g. Apex Institute of Technology). |
-| `organizationName`| `String` | Trimmed | `''` | Company name (for `industry_recruiter`). |
-| `department` | `String` | Trimmed | `''` | Academic department or corporate hiring division. |
-| `avatarSeed` | `String` | Optional string | `''` | Seed for generating user avatar visuals. |
-| `degree` | `String` | Trimmed | `'B.Tech Computer Science & Engineering'` | Academic degree being pursued. |
-| `cgpa` | `Number` | Min: 0, Max: 10 | `8.4` | Academic cumulative grade point average for eligibility checks. |
-| `graduationYear` | `Number` | Integer | `2026` | Passing-out batch year. |
-| `studentId` | `String` | Trimmed | `''` | College roll number / student registration ID. |
-| `bio` | `String` | Trimmed | `''` | Professional summary and career statement. |
-| `githubUrl` | `String` | Trimmed | `''` | Public GitHub profile URL. |
-| `linkedinUrl` | `String` | Trimmed | `''` | Public LinkedIn profile URL. |
-| `portfolioUrl` | `String` | Trimmed | `''` | Personal portfolio or deployment website. |
-| `targetRole` | `String` | Trimmed, benchmark ID | `'fullstack_mern'` | Selected target benchmark ID for gap evaluation. |
-| `skills` | `[SkillSubSchema]` | Array of subdocuments | See 9.2 below | Verified acquired skills with category and proficiency. |
-| `projects` | `[ProjectSubSchema]`| Array of subdocuments | See 9.2 below | Portfolio projects with tech stacks and repository links. |
-| `certifications` | `[CertSubSchema]` | Array of subdocuments | See 9.2 below | External certificates with credential verification URLs. |
-| `timestamps` | `Boolean` | Managed automatically | `createdAt`, `updatedAt` | Auto-generated ISO 8601 timestamps. |
-
-### 9.2 Nested Subdocument Schemas
-
-#### A. Skill Subdocument (`skills`)
-```javascript
-{
-  name: { type: String, trim: true, required: true },
-  proficiency: { 
-    type: String, 
-    enum: ['Beginner', 'Intermediate', 'Advanced', 'Expert'], 
-    default: 'Intermediate' 
-  },
-  category: { type: String, default: 'Technical' }
-}
-```
-
-#### B. Project Subdocument (`projects`)
-```javascript
-{
-  title: { type: String, trim: true, required: true },
-  description: { type: String, trim: true },
-  techStack: [{ type: String, trim: true }],
-  githubUrl: { type: String, trim: true },
-  liveUrl: { type: String, trim: true }
-}
-```
-
-#### C. Certification Subdocument (`certifications`)
-```javascript
-{
-  name: { type: String, trim: true, required: true },
-  issuer: { type: String, trim: true },
-  issueYear: { type: String, trim: true },
-  credentialUrl: { type: String, trim: true }
-}
-```
-
-### 9.3 Cryptographic Pre-Save & Methods
-- **`userSchema.pre('save', ...)`**: Checks `this.isModified('password')`. If modified, runs `bcrypt.genSalt(10)` and replaces `this.password` with `bcrypt.hash()`.
-- **`userSchema.methods.comparePassword(candidatePassword)`**: Uses `bcrypt.compare()` for constant-time hash verification.
-- **Index Definitions**: Unique indexes on `email` and `username`.
-
----
-
-## 10. Complete REST API Contract Reference
-
-The server exposes clean REST endpoints adhering to standard HTTP verbs and status codes:
-
-```
-Base URL: http://localhost:5000/
-Discovery: GET / -> JSON Service Status & Route Map
-Health:    GET /api/health -> { status: "UP", mongodb: "connected" }
-```
-
-### 10.1 Authentication Routes (`/api/auth`)
-
-| Endpoint | Method | Auth Required | Request Payload | Response Data |
-| :--- | :--- | :--- | :--- | :--- |
-| `/api/auth/register` | `POST` | None | `{ name, email, username, password, role, institutionName, department }` | `201 Created`: `{ success: true, message, token, user }`<br>`400 Bad Request`: Field validation error<br>`409 Conflict`: Username or email already registered |
-| `/api/auth/login` | `POST` | None | `{ identifier, password }` *(identifier accepts email or username)* | `200 OK`: `{ success: true, message, token, user }`<br>`401 Unauthorized`: Invalid credentials |
-| `/api/auth/me` | `GET` | Bearer JWT | None (Pass `Authorization: Bearer <token>`) | `200 OK`: `{ success: true, user }`<br>`401 Unauthorized`: Missing/invalid token |
-
-### 10.2 Skill Mapping & Gap Analysis Routes (`/api/skills`)
-
-| Endpoint | Method | Auth Required | Request Payload | Response Data |
-| :--- | :--- | :--- | :--- | :--- |
-| `/api/skills/taxonomy` | `GET` | None | None | `200 OK`: `{ success: true, categories: [...], skills: [...] }` (34 standardized skills across 8 categories). |
-| `/api/skills/benchmarks` | `GET` | None | None | `200 OK`: `{ success: true, benchmarks: [...] }` (4 benchmark roles with required skills, weights, and course links). |
-| `/api/skills/opportunities`| `GET` | None | None | `200 OK`: `{ success: true, opportunities: [...] }` (5 verified partner drives with eligibility criteria). |
-| `/api/skills/analyze` | `POST` | None | `{ skills: [...], targetRoleId: "fullstack_mern" }` | `200 OK`: `{ success: true, analysis: { matchScore, readinessLevel, matchedSkills, missingSkills, recommendations } }` |
-| `/api/skills/check-and-suggest`| `POST` | None | Full Student Profile Object | `200 OK`: `{ success: true, audit: { completeness, skillAnalysis, matchedOpportunities, suggestions, hiringReadinessIndex } }` |
-| `/api/skills/my-profile` | `GET` | Bearer JWT | None (Reads user from JWT ID) | `200 OK`: `{ success: true, profile, audit }` |
-| `/api/skills/my-profile` | `PUT` | Bearer JWT | Updated Profile Object (`degree`, `cgpa`, `skills`, `projects`, etc.) | `200 OK`: `{ success: true, message, profile, audit }` |
-
----
-
-## 11. Taxonomy & Benchmark Data Dictionary
-
-### 11.1 Standardized Skill Categories & Catalog (34 Skills)
-
-1. **Frontend Development:**
-   - `react` (React.js, High), `javascript` (JavaScript ES6+, High), `typescript` (TypeScript, High), `html_css` (HTML5 & CSS3, Core), `tailwind` (Tailwind CSS, Medium), `nextjs` (Next.js, High), `vue` (Vue.js, Medium).
-2. **Backend & APIs:**
-   - `nodejs` (Node.js, High), `express` (Express.js, High), `python` (Python, High), `java` (Java & Spring Boot, High), `rest_api` (RESTful API Design, High), `graphql` (GraphQL, Medium), `django` (Django / FastAPI, Medium).
-3. **Databases & Storage:**
-   - `mongodb` (MongoDB NoSQL, High), `postgresql` (PostgreSQL SQL, High), `mysql` (MySQL, Core), `redis` (Redis Caching, Medium).
-4. **Cloud & DevOps:**
-   - `docker` (Docker & Containerization, High), `kubernetes` (Kubernetes, High), `aws` (AWS Cloud Services, High), `cicd` (CI/CD Pipelines & GitHub Actions, High), `linux` (Linux System Administration, Core).
-5. **Data Science & AI/ML:**
-   - `machine_learning` (Machine Learning Fundamentals, High), `deep_learning` (Deep Learning & Neural Networks, High), `nlp` (Natural Language Processing, High), `data_analysis` (Pandas & NumPy Data Analysis, High), `data_viz` (Data Visualization, Medium).
-6. **Core Computer Science & Soft Skills:**
-   - `dsa` (Data Structures & Algorithms, Core), `dbms` (Database Management Systems, Core), `os_networking` (OS & Computer Networks, Core), `system_design` (System Design & Architecture, High), `agile_scrum` (Agile & Scrum, Medium), `git_github` (Git & Version Control, Core).
-
-### 11.2 The 4 Benchmark Role Specifications
-
-```
-1. fullstack_mern ("Full Stack MERN Developer")
-   - Average Stipend: ₹35,000 - ₹60,000 / mo | Average CTC: ₹8 - 16 LPA
-   - Mandatory Core: react (W:3, Int), javascript (W:3, Adv), nodejs (W:3, Int), express (W:2, Int), mongodb (W:2, Int), rest_api (W:2, Int), git_github (W:2, Int)
-   - Preferred: dsa (W:2, Int), docker (W:1, Beg), typescript (W:1, Beg)
-
-2. ai_ml_engineer ("AI / Machine Learning Engineer")
-   - Average Stipend: ₹40,000 - ₹75,000 / mo | Average CTC: ₹10 - 22 LPA
-   - Mandatory Core: python (W:3, Adv), machine_learning (W:3, Int), data_analysis (W:3, Int), deep_learning (W:2, Int), dsa (W:2, Int)
-   - Preferred: nlp (W:2, Beg), git_github (W:1, Int), rest_api (W:1, Beg)
-
-3. cloud_devops ("Cloud & DevOps Engineer")
-   - Average Stipend: ₹35,000 - ₹65,000 / mo | Average CTC: ₹9 - 18 LPA
-   - Mandatory Core: linux (W:3, Int), docker (W:3, Int), aws (W:3, Int), cicd (W:3, Int), git_github (W:2, Int), os_networking (W:2, Int)
-   - Preferred: kubernetes (W:2, Beg), python (W:2, Int)
-
-4. backend_engineer ("Backend Systems Engineer")
-   - Average Stipend: ₹35,000 - ₹60,000 / mo | Average CTC: ₹8 - 17 LPA
-   - Mandatory Core: nodejs (W:3, Adv), postgresql (W:3, Int), rest_api (W:3, Adv), dsa (W:3, Adv), express (W:2, Int), system_design (W:2, Int)
-   - Preferred: redis (W:2, Beg), docker (W:2, Int), dbms (W:2, Int)
-```
-
-### 11.3 Active Campus Drives & Partner Opportunities
-
-1. **Razorpay Financial Cloud** (`opp_fullstack_razorpay`):
-   - Role: Full Stack Engineering Intern | 6 Months + PPO | ₹45,000/mo | ₹14-18 LPA
-   - Criteria: Min CGPA 7.5, Batches: 2025, 2026, 2027 | Target: `fullstack_mern`
-2. **NeuralBytes AI Labs** (`opp_aiml_zomato`):
-   - Role: Machine Learning / AI Associate Intern | Summer Research | ₹50,000/mo | ₹16-22 LPA
-   - Criteria: Min CGPA 8.0, Batches: 2025, 2026 | Target: `ai_ml_engineer`
-3. **CloudScale Infrastructure Solutions** (`opp_devops_cloudscale`):
-   - Role: Cloud DevOps & SRE Intern | ₹40,000/mo | ₹12-16 LPA
-   - Criteria: Min CGPA 7.0, Batches: 2025, 2026 | Target: `cloud_devops`
-4. **FinVantage Systems** (`opp_backend_cred`):
-   - Role: Backend Systems Engineer - Campus Placement | ₹55,000/mo | ₹15-20 LPA
-   - Criteria: Min CGPA 7.5, Batches: 2025, 2026 | Target: `backend_engineer`
-5. **HyperCart Digital** (`opp_frontend_swiggy`):
-   - Role: Frontend Experience Developer Intern | ₹35,000/mo | ₹10-14 LPA
-   - Criteria: Min CGPA 6.8, Batches: 2025, 2026, 2027 | Target: `fullstack_mern`
-
----
-
-## 12. Frontend State Architecture, Components & Design Tokens
-
-### 12.1 State Flow Diagram
-```
-[Browser / User]
-       │
-       ▼
-[AuthProvider (AuthContext.jsx)]
-  ├── token: localStorage.getItem('skillsync_auth_token')
-  ├── currentUser: localStorage.getItem('skillsync_auth_session')
-  └── users: localStorage.getItem('skillsync_auth_users') (In-memory fallback)
-       │
-       ├────► Route: /login or /register (AuthPage.jsx)
-       │        ├── LoginCard.jsx -> POST /api/auth/login
-       │        └── RegisterCard.jsx -> POST /api/auth/register
-       │
-       └────► Route: /skills (SkillMappingPage.jsx)
-                ├── Tab 1: "Make My Profile by My Own"
-                │     ├── Direct editing: CGPA, Degree, Bio, Social links
-                │     ├── Skills Manager: Add skill, modify proficiency (1-4)
-                │     ├── Portfolio Projects: Add title, stack, GitHub repo link
-                │     └── Verified Certifications: Add title, issuer, verify URL
-                │
-                ├── Tab 2: "Checked & System Suggestions"
-                │     ├── Dispatches POST /api/skills/check-and-suggest
-                │     │   (If offline -> falls back to evaluateProfileLocally())
-                │     ├── Circular SVG Progress Gauge renders Match Score M%
-                │     ├── Dynamic Matrix: Matched vs Critical / Recommended Gaps
-                │     └── Curated Learning Pathways (Coursera, LeetCode, KodeKloud)
-                │
-                └── Tab 3: "Matched Internships & Placement Drives"
-                      ├── Renders 5 partner company opportunities
-                      ├── Calculates Opportunity Match % & Academic Eligibility
-                      └── Tags: "High Compatibility & Eligible", "CGPA Cutoff Unmet"
-```
-
-### 12.2 Component-by-Component Registry
-- **[AuthPage.jsx](file:///d:/Capstone/client/src/pages/AuthPage.jsx):** Main authentication shell. Houses the glowing ambient backdrop, top navigation bar, status indicators, and toast alert container.
-- **[LoginCard.jsx](file:///d:/Capstone/client/src/components/LoginCard.jsx):** Liquid wave corporate login card with username/password validation, credential persistence, and password visibility toggle.
-- **[RegisterCard.jsx](file:///d:/Capstone/client/src/components/RegisterCard.jsx):** Multi-role registration form featuring segmented role tabs (`Student`, `College TPO`, `Industry Recruiter`), dynamic field rendering, and Terms Modal trigger.
-- **[LogoutCard.jsx](file:///d:/Capstone/client/src/components/LogoutCard.jsx):** Profile summary card with active session duration counter, user avatar ring, verified role badge, and direct transition to the Skill Mapping Engine.
-- **[TermsModal.jsx](file:///d:/Capstone/client/src/components/TermsModal.jsx):** Modal overlay containing the formal Academia-Industry Code of Conduct, academic data privacy clauses, and placement guidelines.
-- **[SkillMappingPage.jsx](file:///d:/Capstone/client/src/pages/SkillMappingPage.jsx):** Core application page managing profile state, tab transitions, benchmark selection, circular score rendering, and interactive modal dialogs for adding custom skills, projects, and certifications.
-
-### 12.3 CSS Design System & Token Catalog
-The design is built completely in custom CSS ([client/src/index.css](file:///d:/Capstone/client/src/index.css)) without bulky third-party UI libraries:
-- **Color Tokens:**
-  - Background Dark: `#0b0f19` (Deep Obsidian)
-  - Card Glass Surface: `rgba(17, 24, 39, 0.75)` with `backdrop-filter: blur(16px)`
-  - Primary Accent: `#6366f1` (Indigo Gradient)
-  - Success / Ready: `#10b981` (Emerald Green)
-  - Warning / Developing: `#f59e0b` (Amber Gold)
-  - Danger / Gap: `#ef4444` (Coral Red)
-- **Fluid Animation Keyframes:**
-  - `@keyframes waveFlow`: Liquid SVG gradient oscillation behind cards.
-  - `@keyframes floatBlob`: Slow ambient background drift for glowing blobs.
-  - `@keyframes pulseGlow`: Subtle breathing glow on active circular match gauges.
-
----
-
-## 13. Future Engineering Roadmap (Phases 3, 4, 5, & 6)
-
-When continuing future development on this project, follow this structured execution plan:
-
-### 13.1 Phase 3: College / TPO Institutional Portal
-- [ ] **TPO Cohort Analytics Dashboard:** Build an administrative dashboard for Training and Placement Officers (`role: 'institution_tpo'`) showing:
-  - Aggregate college placement readiness percentage ($M_{\text{avg}}$).
-  - Common skill deficiencies across the entire student batch (e.g. *"72% of 2026 CSE students lack Docker & Cloud fundamentals"*).
-- [ ] **Student Credential Verification Workflow:** Enable TPOs to review and digitally verify student CGPA, uploaded marksheets, and certifications before students apply to Tier-1 campus drives.
-- [ ] **Exportable Placement Reports:** One-click CSV and PDF export of eligible students filtered by CGPA cutoff and technical benchmark score.
-
-### 13.2 Phase 4: Industry Recruiter Portal & ATS Pipeline
-- [ ] **Custom Drive Creator:** Build an interface allowing registered recruiters (`role: 'industry_recruiter'`) to:
-  - Define custom recruitment benchmarks (select required skills from taxonomy, set weights, and set mandatory flags).
-  - Specify minimum CGPA, eligible graduation batches, stipend, and CTC packages.
-- [ ] **Applicant Tracking System (ATS):**
-  - Live candidate application pipeline (Status: *Applied -> Shortlisted -> Technical Assessment -> Interview Scheduled -> Offered*).
-  - Candidate ranking table automatically sorted by mathematical compatibility score ($M\%$).
-- [ ] **One-Click Application:** Enable students to submit their verified profile directly to campus drives from Tab 3.
-
-### 13.3 Phase 5: AI-Powered Resume Parsing & Assessment Engine
-- [ ] **Resume PDF Parser (OCR / LLM Integration):**
-  - Implement file upload (`/api/skills/upload-resume`) using `multer`.
-  - Extract text and use Gemini / NLP to automatically identify skills, projects, and CGPA, auto-populating Tab 1.
-- [ ] **Automated Skill Verification Assessments:**
-  - Micro-quizzes (5 algorithmic or conceptual questions per skill) to objectively verify self-rated proficiencies (`Beginner` -> `Intermediate` -> `Advanced`).
-- [ ] **Automated Email Notifications (Nodemailer):**
-  - Automated transactional alerts for new drive matches, status changes, and application deadlines.
-
-### 13.4 Phase 6: Real-Time WebSockets & Enterprise Infrastructure
-- [ ] **Socket.io Integration:** Real-time application status updates and live notification pings.
-- [ ] **Automated End-to-End Test Suite:** Vitest for React components and Supertest + Jest for backend Express API route testing.
-- [ ] **Dockerization:** `Dockerfile` and `docker-compose.yml` defining multi-stage builds for client, server, and local MongoDB container.
-
----
-
-## 14. Environment Configuration & Security Guide
-
-### 14.1 Environment Variables Matrix
-
-| Variable | Scope | Required | Sample / Default Value | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| `PORT` | Backend | Optional | `5000` | Local Express HTTP port. |
-| `MONGODB_URI` | Backend | **Required** | `mongodb+srv://user:pass@cluster0.xxx.mongodb.net/skillsync` | MongoDB connection URI with pool parameters. |
-| `JWT_SECRET` | Backend | **Required** | `capstone-super-secret-key-2026` | Secret key used for signing and verifying JWT tokens. |
-| `JWT_EXPIRES_IN` | Backend | Optional | `7d` | Token lifetime (7 days). |
-| `VITE_API_URL` | Frontend | Optional | `http://localhost:5000` | Base URL if running client decoupled from Vite proxy. |
-
-### 14.2 Security Checklist
-1. **Never Hardcode Credentials:** Secrets are loaded exclusively from `.env` (validated against placeholders by `database.js`).
-2. **Password Salting:** Always hashed using 10 bcrypt salt rounds before persistence.
-3. **RBAC Guarding:** Protected endpoints enforce `authenticateToken` followed by `authorizeRoles('student', ...)`.
-4. **CORS Whitelisting:** Configured in `app.js` with credentials support.
-5. **Port Collision Protection:** `server.js` listens for `EADDRINUSE` and exits gracefully with diagnostic instructions.
-
----
-
-## 15. Troubleshooting & Developer Runbook
-
-### 15.1 Port 5000 Already In Use (`EADDRINUSE`)
-- **Symptom:** Backend crashes with `Port 5000 is already in use by another process`.
-- **Cause:** A previous orphaned node or nodemon process was not terminated cleanly.
-- **Resolution:**
-  ```powershell
-  # Find PID occupying port 5000
-  Get-NetTCPConnection -LocalPort 5000 | Select-Object OwningProcess
-  # Terminate process (replace <PID> with number)
-  Stop-Process -Id <PID> -Force
-  ```
-
-### 15.2 MongoDB Connection Timeout
-- **Symptom:** `MongoServerSelectionError: connection timed out`.
-- **Cause:** Missing internet connection, or client IP is not whitelisted on MongoDB Atlas Network Access.
-- **Resolution:**
-  1. Open [MongoDB Atlas](https://cloud.mongodb.com/).
-  2. Navigate to **Network Access** -> Click **Add IP Address** -> Select **Allow Access from Anywhere (0.0.0.0/0)** for development.
-
-### 15.3 Frontend Route 404 on Page Refresh
-- **Symptom:** Refreshing `/skills` directly in browser returns 404 in production deployment.
-- **Cause:** Client-side routing requires server URL rewriting to `index.html`.
-- **Resolution:**
-  - For Vercel: Already configured in [client/vercel.json](file:///d:/Capstone/client/vercel.json) with rewrite rule `{ "source": "/(.*)", "destination": "/index.html" }`.
-  - For local development: Vite automatically handles Single-Page Application (SPA) fallback.
+- **CORS Errors on Vercel &rarr; Render:** Ensure `CLIENT_URL` on Render matches your Vercel domain (note [app.js](file:///d:/Capstone/server/src/app.js) also allows `https://*.vercel.app`). Redeploy Vercel whenever `VITE_API_URL` changes.
+- **Port 5000 `EADDRINUSE` Locally:** Find and terminate orphaned node processes via `Get-NetTCPConnection -LocalPort 5000 | Select-Object OwningProcess` + `Stop-Process -Id <PID> -Force`.
+- **SPA 404 on Refresh:** Handled by [client/vercel.json](file:///d:/Capstone/client/vercel.json) rewrite `{ "source": "/(.*)", "destination": "/index.html" }`.
