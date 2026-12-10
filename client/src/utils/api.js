@@ -1,12 +1,21 @@
 // Shared API URL builder for local Vite proxy and deployed Vercel -> Render requests
 
-const RAW_API_BASE = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+function normalizeBaseUrl(raw = '') {
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith('/')) {
+    return `https://${trimmed}`;
+  }
+  return trimmed;
+}
+
+export const API_BASE = normalizeBaseUrl(import.meta.env.VITE_API_URL || '');
 
 export function buildApiUrl(path) {
-  if (!RAW_API_BASE) return path;
-  return RAW_API_BASE.endsWith('/api')
-    ? `${RAW_API_BASE}${path.replace(/^\/api/, '')}`
-    : `${RAW_API_BASE}${path}`;
+  if (!API_BASE) return path;
+  return API_BASE.endsWith('/api')
+    ? `${API_BASE}${path.replace(/^\/api/, '')}`
+    : `${API_BASE}${path}`;
 }
 
 export async function parseJsonSafely(response) {

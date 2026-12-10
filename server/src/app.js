@@ -10,7 +10,23 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .map((url) => url.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
-app.use(cors({ origin: allowedOrigins }));
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const cleanOrigin = origin.replace(/\/+$/, '');
+      if (
+        allowedOrigins.includes('*') ||
+        allowedOrigins.includes(cleanOrigin) ||
+        (cleanOrigin.startsWith('https://') && cleanOrigin.endsWith('.vercel.app'))
+      ) {
+        return callback(null, true);
+      }
+      console.warn(`⚠️ CORS blocked origin: ${origin} (Allowed: ${allowedOrigins.join(', ')})`);
+      return callback(new Error('Not allowed by CORS'));
+    }
+  })
+);
 app.use(express.json());
 
 // Root welcome endpoint

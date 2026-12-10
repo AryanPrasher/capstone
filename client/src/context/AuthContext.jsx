@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { buildApiUrl, parseJsonSafely } from '../utils/api';
+import { API_BASE, buildApiUrl, parseJsonSafely } from '../utils/api';
 
 const AuthContext = createContext(null);
 
@@ -113,8 +113,9 @@ export function AuthProvider({ children }) {
       return { success: false, message: errorMessage };
     } catch (apiErr) {
       console.error('Login request failed:', apiErr);
-      const errorMessage =
-        'Cannot reach the backend server on port 5000. Start the app with "npm run dev" from the project root.';
+      const errorMessage = API_BASE
+        ? `Cannot reach backend API (${API_BASE}). Ensure Render is running and CLIENT_URL allows this origin.`
+        : 'Cannot reach the backend server on port 5000. Start the app with "npm run dev" from the project root.';
       showToast(errorMessage, 'error');
       return { success: false, message: errorMessage };
     }
@@ -187,8 +188,9 @@ export function AuthProvider({ children }) {
       return { success: false, message: errorMessage };
     } catch (apiErr) {
       console.error('Registration request failed:', apiErr);
-      const errorMessage =
-        'Cannot reach the backend server on port 5000. Start the app with "npm run dev" from the project root.';
+      const errorMessage = API_BASE
+        ? `Cannot reach backend API (${API_BASE}). Ensure Render is running and CLIENT_URL allows this origin.`
+        : 'Cannot reach the backend server on port 5000. Start the app with "npm run dev" from the project root.';
       showToast(errorMessage, 'error');
       return { success: false, message: errorMessage };
     }
